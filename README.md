@@ -93,7 +93,7 @@ A completed review records a decision. It does not execute anything and gives th
 
 <p align="center">
   <a href="https://rotorstar.github.io/hitl-protocol/playground/index.html">
-    <img src="assets/hitl-playground-v0.9-preview.png" alt="Playground with the messages and the review page of an example next to each other" width="1000">
+    <img src="assets/hitl-playground-v0.9-preview.png" alt="Playground: overview of the protocol with the states of a review case" width="1000">
   </a>
   <br>
   <a href="https://rotorstar.github.io/hitl-protocol/playground/index.html">Try every type in the playground</a>

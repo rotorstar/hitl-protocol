@@ -121,7 +121,7 @@ export type PendingPollResponse = {
    */
   expired_at?: string
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at?: string
   result?: ReviewResult
@@ -190,7 +190,7 @@ export type OpenedPollResponse = {
    */
   expired_at?: string
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at?: string
   result?: ReviewResult
@@ -252,7 +252,7 @@ export type InProgressPollResponse = {
    */
   expired_at?: string
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at?: string
   result?: ReviewResult
@@ -314,7 +314,7 @@ export type CompletedPollResponse = {
    */
   expired_at?: string
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at?: string
   result?: ReviewResult
@@ -378,7 +378,7 @@ export type ExpiredPollResponse = {
    */
   expired_at?: string
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at?: string
   result?: ReviewResult
@@ -449,7 +449,7 @@ export type CancelledPollResponse = {
    */
   expired_at?: string
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at?: string
   result?: ReviewResult
@@ -472,7 +472,7 @@ export type CancelledPollResponse = {
 } & {
   status: 'cancelled'
   /**
-   * When the human cancelled.
+   * When the service withdrew the case.
    */
   cancelled_at: string
   result?: never

@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const requireBrowser = createRequire(resolve(ROOT,'implementations/agent-access/reference/package.json'));
 const requireSchema = createRequire(resolve(ROOT,'packages/schemas/package.json'));
+const AxeBuilder = createRequire(resolve(ROOT,'tests/browser/package.json'))('@axe-core/playwright').default;
 const playwright = requireBrowser('@playwright/test');
 const { expect } = playwright;
 const Ajv = requireSchema('ajv/dist/2020.js').default;
@@ -165,24 +166,29 @@ try {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Horizontal overflow at ${width}px tab ${tab}`);
     }
   }
+  // Each tab, as the last configuration left it, in the light and the dark theme.
+  for(const colorScheme of ['light','dark']) {
+    await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
+    for(let tab=0;tab<8;tab++) {
+      await page.evaluate(tab=>switchTab(tab),tab);
+      const { violations } = await new AxeBuilder({page}).analyze();
+      assert.deepEqual(violations.filter(({impact})=>['serious','critical'].includes(impact)).map(({id,nodes})=>[id,nodes[0].target]),[],`Accessibility in the ${colorScheme} theme, tab ${tab}`);
+    }
+  }
+  await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});
   assert.deepEqual(errors,[],'No JavaScript errors in any configuration');
   assert.equal(await page.evaluate(()=>document.getAnimations().length),0,'System reduced motion suppresses animation');
   if(process.argv.includes('--capture')) {
     await page.setViewportSize({width:1440,height:1000}); await page.goto(url); await page.evaluate(() => document.fonts.ready); await page.evaluate(()=>scrollTo(0,0));
-    await page.screenshot({path:resolve(ROOT,'docs/playground-review/after.png')});
-    await page.screenshot({path:resolve(ROOT,'assets/hitl-playground-v0.9.png')});
     // Crop to the actual overview: tabs, v0.9 cards and complete lifecycle.
     const overviewClip = await page.evaluate(() => {
       const navigation = document.querySelector('.nav-inner').getBoundingClientRect();
       const section = document.getElementById('tab-0').getBoundingClientRect();
-      const lifecycle = document.querySelector('#tab-0 h2').nextElementSibling.getBoundingClientRect();
+      const lifecycle = document.getElementById('lifecycle').getBoundingClientRect();
       return { x: section.left, y: navigation.top + scrollY, width: section.width, height: lifecycle.bottom - navigation.top + 16 };
     });
     await page.screenshot({path:resolve(ROOT,'assets/hitl-playground-v0.9-preview.png'),clip:overviewClip,fullPage:true,animations:'disabled'});
-    await configure(page,6,{'uc7-platform':'telegram','uc7-action':'confirm'},{'uc7-step-up':true}); await page.evaluate(()=>scrollTo(0,0));
-    await page.screenshot({path:resolve(ROOT,'docs/playground-review/after-inline.png'),fullPage:true});
-    await page.setViewportSize({width:390,height:844}); await page.screenshot({path:'/tmp/hitl-playground-mobile.png',fullPage:true});
   }
   await context.close();
-  console.log(`${browserName} playground: PASS — ${configurations} configurations, ${messages} schema-valid wire messages; all 8 tabs, native buttons, step-up, URL reload, keyboard, clipboard, mobile reflow and reduced motion.`);
+  console.log(`${browserName} playground: PASS — ${configurations} configurations, ${messages} schema-valid wire messages; all 8 tabs, native buttons, step-up, URL reload, keyboard, clipboard, mobile reflow, reduced motion and accessibility in the light and dark theme.`);
 } finally {await browser.close(); if(server) await new Promise(done=>server.close(done));}

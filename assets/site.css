@@ -22,7 +22,7 @@ a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--human); outline-offset: 3px; border-radius: 3px; }
 h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
-code, pre { font-family: var(--mono); font-size: .875em; }
+code, pre { font-family: var(--mono); font-size: .875em; font-variant-ligatures: none; }
 img { max-width: 100%; height: auto; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--surface); padding: .5rem 1rem; z-index: 1; }
@@ -47,6 +47,9 @@ footer p { margin: 0; padding-block: .3rem; }
 .prose h4 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin-block: 3rem; }
 .prose li + li { margin-top: .3rem; }
+.prose .task-list { list-style: none; padding-left: 0; }
+.prose .task-list-item { padding-left: 1.75rem; }
+.prose .task-list-item-checkbox { margin: 0 .5rem 0 -1.5rem; }
 .prose blockquote, .note { margin: 1.5rem 0; padding: .1rem 0 .1rem 1.1rem; border-left: 3px solid var(--accent); color: var(--muted); }
 .prose :not(pre) > code { background: var(--soft); padding: .12em .35em; border-radius: 4px; overflow-wrap: anywhere; }
 .source { margin-top: 4rem; font-size: .9375rem; }

@@ -2005,7 +2005,7 @@ The `submitReview` action MUST POST to `POST /review/{caseId}/respond` with the 
 | **Async (hours/days)** | Yes (poll/SSE) | No (real-time session) | No (session) | No | No | Via Tasks extension | Yes |
 | **Crypto signing** | Optional (CHEQ-inspired) | No | No | No | No | No | Yes (core) |
 | **Streaming** | SSE + json-render | SSE (core) | Yes | No | No | No | No |
-| **Maturity** | Draft (v0.9) | Stable (v1.0) | Draft (v0.9) | Stable (v1.6) | Stable | Stable | Draft |
+| **Maturity** | Draft (v0.9) | Stable (v1.0) | Draft (v0.9) | Stable (v1.6) | Stable | Stable | Expired draft |
 | **Agent adoption** | New | CopilotKit ecosystem | New | Low (agent context) | Low (Slack only) | Growing | None |
 | **Autonomous CLI agents** | Yes (core use case) | No (needs frontend) | No (needs client) | Possible | No | Yes | Possible |
 

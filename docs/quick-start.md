@@ -28,7 +28,8 @@ The service runs at `http://localhost:3456` and only on your computer.
 Open a second terminal and ask the service for something that needs a decision:
 
 ```bash
-curl -X POST -H "Authorization: Bearer local-demo-key" "http://localhost:3456/api/demo?type=selection"
+curl -X POST -H "Authorization: Bearer local-demo-key" \
+  "http://localhost:3456/api/demo?type=selection"
 ```
 
 The answer has status 202 and a `hitl` object. Copy `review_url` and `poll_url` from it.
@@ -67,8 +68,10 @@ import { Hono } from 'hono'
 const service = createReviewService({
   name: 'Jobs Example',
   baseUrl: 'https://jobs.example',
-  reviewPage: readFileSync('review.html', 'utf8'), // copy of templates/review.html
-  authenticateAgent: (request) => findAgent(request.headers.get('authorization')), // your code: an ID, or null
+  // a copy of templates/review.html
+  reviewPage: readFileSync('review.html', 'utf8'),
+  // your code: returns the ID of the agent, or null
+  authenticateAgent: (request) => findAgent(request.headers.get('authorization')),
 })
 
 const app = new Hono()
@@ -77,7 +80,8 @@ app.post('/api/applications', async (context) => {
   const agent = await findAgent(context.req.header('authorization'))
   if (!agent) return context.json({ error: 'unauthorized' }, 401)
 
-  const jobs = await findJobs(await context.req.json()) // your code: [{ id, title, description }]
+  // your code: returns [{ id, title, description }]
+  const jobs = await findJobs(await context.req.json())
   const { reviewCase, hitl } = service.createCase({
     type: 'selection',
     prompt: 'Select which jobs to apply for',
@@ -85,13 +89,16 @@ app.post('/api/applications', async (context) => {
     context: { items: jobs },
   })
 
-  service.waitForDecision(reviewCase.case_id).then(async ({ status, result }) => {
-    if (status !== 'completed') return
-    await apply(agent, result.data.selected) // your code: check the rights again, then act once
-  }).catch(reportError)
-
+  continueAfter(reviewCase.case_id, agent).catch(reportError)
   return acceptedResponse(hitl)
 })
+
+async function continueAfter(caseId, agent) {
+  const { status, result } = await service.waitForDecision(caseId)
+  if (status !== 'completed') return
+  // your code: check the rights again, then act once
+  await apply(agent, result.data.selected)
+}
 
 app.all('*', (context) => service.fetch(context.req.raw))
 serve({ fetch: app.fetch, port: 3000 })
@@ -100,14 +107,15 @@ serve({ fetch: app.fetch, port: 3000 })
 The packages are not on npm yet. Build archives from the clone and install both in your project:
 
 ```bash
-pnpm --filter @hitl-protocol/schemas --filter @hitl-protocol/core pack --pack-destination "$PWD/archives"
+pnpm --filter @hitl-protocol/schemas --filter @hitl-protocol/core \
+  pack --pack-destination "$PWD/archives"
 cd /path/to/your/project
 npm install /path/to/hitl-protocol/archives/*.tgz hono @hono/node-server
 ```
 
 ## Other frameworks and languages
 
-All variants behave the same and use the same review page.
+All variants behave the same and use the same review page. To deliver reviews through an MCP client, see the [MCP server](../implementations/mcp-server/README.md).
 
 | Framework | Start | Address |
 |---|---|---|
@@ -115,7 +123,8 @@ All variants behave the same and use the same review page.
 | [Hono](../implementations/reference-service/hono/server.js) | `pnpm --filter hitl-reference-hono start` | `http://localhost:3457` |
 | [FastAPI](../implementations/reference-service/python/server.py) | see below | `http://localhost:3458` |
 | [Next.js](https://github.com/rotorstar/hitl-protocol/tree/main/implementations/reference-service/nextjs) | `pnpm --filter hitl-reference-nextjs dev` | `http://localhost:3459` |
-| [MCP server](../implementations/mcp-server/README.md) | `pnpm --filter hitl-mcp-server start` | started by the MCP client |
+
+Start the FastAPI variant like this:
 
 ```bash
 cd implementations/reference-service/python

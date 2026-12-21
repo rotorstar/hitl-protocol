@@ -57,7 +57,7 @@
     h1, h2, h3, p { margin: 0; }
     h1, h2, h3 { text-wrap: balance; }
     h2 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.035em; }
-    h3 { font-size: 17px; font-weight: 600; line-height: 1.4; }
+    h3, #step-title { font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: normal; }
     code, pre, .mono { font-family: var(--mono); }
     code { font-size: .88em; overflow-wrap: anywhere; }
     svg { display: block; flex-shrink: 0; }
@@ -245,7 +245,7 @@
       .code-panel pre { height: 235px; }
       .annotation { padding: 19px 2px; min-height: 0; }
       .annotation-title { gap: 9px; }
-      .annotation h3 { font-size: 16px; }
+      #step-title { font-size: 16px; }
       .annotation p { font-size: 13px; }
       .boundary-note { margin-bottom: 18px; }
       .player { padding: 12px; gap: 12px; }
@@ -522,7 +522,7 @@
 <div class="eyebrow" id="flow-heading"></div><p class="flow-desc" id="flow-description"></p><ol class="steps" id="steps"></ol><p class="timeline-note">Choose any step, or play the sequence.<br>The examples run entirely in your browser.</p></nav>
         <div class="stage">
           <div class="stage-header"><span class="eyebrow" id="stage-scope"></span><div class="stage-tools"><span class="status" id="case-status" data-status="none">no case yet</span><button type="button" class="inspect-toggle focus-toggle" id="focus-toggle" aria-pressed="false">Focus view</button><button type="button" class="inspect-toggle" id="inspect-toggle" aria-expanded="false" aria-controls="inspector">{ } Payload</button></div></div>
-          <div class="annotation" aria-live="polite" aria-atomic="true"><div class="annotation-title"><span class="mono" id="step-label"></span><h3 id="step-title"></h3></div><p id="step-description"></p></div>
+          <div class="annotation" aria-live="polite" aria-atomic="true"><div class="annotation-title"><span class="mono" id="step-label"></span><h2 id="step-title"></h2></div><p id="step-description"></p></div>
           <div class="architecture" id="architecture" role="group" aria-label="Animated architecture: human, agent, service, messaging channel and service-owned review">
             <div class="domain" aria-hidden="true"><span>ON THE PLATFORM’S WEBSITE</span></div>
             <svg class="transfer" viewBox="0 0 1000 640" preserveAspectRatio="none" aria-hidden="true">

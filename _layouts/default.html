@@ -47,7 +47,7 @@
 {%- if page.path contains 'spec/v0' and page.archived %}
 <p class="note">This is an older draft. The current version is <a href="{{ '/spec/v0.9/hitl-protocol.html' | relative_url }}">HITL Protocol v0.9</a>.</p>
 {%- endif %}
-{{ content | replace: '<pre class="highlight">', '<pre class="highlight" tabindex="0">' | replace: '<table>', '<div class="scroll" tabindex="0"><table>' | replace: '</table>', '</table></div>' }}
+{{ content | replace: '<pre class="highlight">', '<pre class="highlight" tabindex="0">' | replace: '<table>', '<div class="scroll" tabindex="0"><table>' | replace: '</table>', '</table></div>' | replace: 'type="checkbox"', 'type="checkbox" aria-hidden="true"' }}
 <p class="source"><a href="https://github.com/rotorstar/hitl-protocol/blob/main/{{ page.path }}">View this page on GitHub</a></p>
 </main>
 </div>
@@ -66,17 +66,25 @@
 // Diagrams stay readable as text if this module cannot be loaded.
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.esm.min.mjs'
 const dark = matchMedia('(prefers-color-scheme: dark)')
-const diagrams = [...document.querySelectorAll('.language-mermaid')].map((block) => {
+let heading
+const diagrams = [...document.querySelectorAll('.prose :is(h1, h2, h3, h4), .language-mermaid')].flatMap((block) => {
+  if (block.matches('h1, h2, h3, h4')) {
+    heading = block.textContent
+    return []
+  }
   const figure = document.createElement('div')
   figure.className = 'diagram'
   figure.tabIndex = 0
   const source = block.textContent
   block.closest('pre').replaceWith(figure)
-  return { figure, source }
+  return [{ figure, source, label: `Diagram: ${heading}` }]
 })
 async function draw() {
   mermaid.initialize({ startOnLoad: false, theme: dark.matches ? 'dark' : 'neutral', fontFamily: 'Inter, sans-serif' })
-  for (const [index, { figure, source }] of diagrams.entries()) figure.innerHTML = (await mermaid.render(`diagram-${index}`, source)).svg
+  for (const [index, { figure, source, label }] of diagrams.entries()) {
+    figure.innerHTML = (await mermaid.render(`diagram-${index}`, source)).svg
+    figure.firstElementChild.setAttribute('aria-label', label)
+  }
 }
 dark.addEventListener('change', draw)
 await draw()
