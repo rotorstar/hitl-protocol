@@ -16,18 +16,18 @@
   },
   "dependencies": {
     "canonicalize": "5.1.0",
-    "http-message-sig": "0.3.0",
-    "jose": "6.2.12",
-    "oauth4webapi": "3.8.8",
-    "structured-headers": "2.1.0",
-    "zod": "4.6.5"
+    "http-message-sig": "0.4.0",
+    "jose": "6.3.1",
+    "oauth4webapi": "3.8.9",
+    "structured-headers": "2.1.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "24.19.1",
-    "tsup": "8.5.1",
-    "typescript": "7.0.2",
-    "vitest": "5.0.3",
-    "vite": "8.3.3"
+    "@types/node": "24.19.5",
+    "tsup": "9.0.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "vite": "8.4.4"
   },
   "engines": {
     "node": ">=24"

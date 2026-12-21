@@ -1,5 +1,5 @@
-pytest==9.1.1
+pytest==9.2.0
 jsonschema[format]==4.26.0
 referencing==0.37.0
-fastapi==0.142.2
-httpx==0.28.1
+fastapi==0.168.4
+httpx==0.29.0
