@@ -1,322 +1,101 @@
 /**
- * HITL Protocol — MCP Server Demo (URL Mode Elicitation Binding)
+ * HITL Protocol with MCP: a tool that needs a person to confirm.
  *
- * Demonstrates the informative MCP Elicitation Binding
- * (docs/mcp-elicitation-binding.md): a single process that
+ * One process runs an MCP server on stdio and a HITL review service on localhost.
+ * The tool asks the MCP client to open the review page (URL mode elicitation).
+ * One handler serves MCP 2026-07-28 and 2025-11-25; see docs/mcp-elicitation-binding.md.
  *
- *   1. runs a minimal HITL service (HTTP) hosting a confirmation review page
- *   2. exposes an MCP tool over stdio that hits a human decision point
- *   3. delivers the HITL review_url to the user via MCP URL mode elicitation
- *      (`elicitation/create`, mode: "url") when the client supports it
- *   4. signals completion via `notifications/elicitation/complete`
- *      instead of agent-side polling
- *   5. falls back to the plain HITL flow (relay review_url + poll_review tool)
- *      for clients without URL elicitation support
- *
- * Requires an MCP client negotiating the 2025-11-25 URL elicitation binding.
- * See docs/mcp-elicitation-binding.md for the versioned transport contract.
- * This local teaching demo records decisions and does not send emails.
- *
- * Usage:
- *   pnpm install
  *   claude mcp add hitl-demo -- node /absolute/path/to/server.js
- *   # then ask: "Send my 3 application emails using the hitl-demo tool"
- *   # -> consent prompt -> browser opens review page -> confirm -> tool resolves
+ *
+ * Local demo: it records the decision and never sends an email.
  */
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { serve } from '@hono/node-server'
+import { createReviewService, isTerminal, pollCase } from '@hitl-protocol/core'
+import { CLIENT_CAPABILITIES_META_KEY, createRequestStateCodec, inputRequired, inputResponse, McpServer } from '@modelcontextprotocol/server'
+import { serveStdio } from '@modelcontextprotocol/server/stdio'
+import { z } from 'zod'
 
-import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { z } from 'zod';
-import { generateToken, hashToken, verifyToken, transition, TERMINAL_STATES, parseSubmission, completeCase, expireCase, pollCase, ReviewError } from '@hitl-protocol/core';
+const PORT = Number(process.env.PORT ?? 3789)
+const WAIT_MS = Number(process.env.WAIT_SECONDS ?? 45) * 1000 // below the usual 60 s limit for a tool call
+const CASE_MINUTES = 15
 
-const PORT = process.env.PORT || 3789;
-const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
-const CASE_TIMEOUT_MS = 15 * 60 * 1000;
+const reviews = createReviewService({
+  name: 'HITL MCP demo',
+  baseUrl: `http://localhost:${PORT}`,
+  reviewPage: readFileSync(new URL('../../templates/review.html', import.meta.url), 'utf8'),
+  authenticateAgent: () => null, // the agent reads results through MCP, not over HTTP
+})
 
-// stdio transport carries JSON-RPC on stdout — log to stderr only
-const log = (...args) => console.error('[hitl-mcp-demo]', ...args);
+// The client carries this state between calls. It is signed and names the case, never a token.
+const state = createRequestStateCodec({ key: randomBytes(32), ttlSeconds: CASE_MINUTES * 60 })
 
-// ============================================================
-// Embedded HITL Service (in-memory, confirmation type only)
-// ============================================================
+const reply = (text, structuredContent) => ({ content: [{ type: 'text', text }], structuredContent })
+const emails = (count) => `${count} email${count === 1 ? '' : 's'}`
 
-const cases = new Map(); // caseId → review case
+/** Waits a moment for the decision, then reports the case as it is. */
+async function report(caseId, signal) {
+  const reviewCase = await reviews.waitForDecision(caseId, AbortSignal.any([signal, AbortSignal.timeout(WAIT_MS)])).catch((error) => {
+    if (signal.aborted) throw error
+    return reviews.cases.get(caseId)
+  })
+  const { action } = reviewCase.result ?? {}
+  const text = action === 'confirm' ? `Confirmed: ${reviewCase.context.description} This demo sends nothing.`
+    : action === 'cancel' ? 'The person decided not to proceed. Nothing was sent.'
+      : isTerminal(reviewCase) ? `The review is ${reviewCase.status}. Nothing was sent.`
+        : `Still waiting for the decision. Call poll_review with case_id "${caseId}".`
+  return reply(text, pollCase(reviewCase))
+}
 
-function createCase({ prompt, summary }) {
-  const caseId = `review_${randomUUID()}`;
-  const token = generateToken();
-  const now = new Date();
-  const reviewCase = {
-    case_id: caseId,
-    status: 'pending',
-    type: 'confirmation',
-    prompt,
-    summary,
-    context: { description: summary },
-    token_hash: hashToken(token),
-    inline_actions: [],
-    default_action: 'abort',
-    version: 1,
-    etag: '"v1-pending"',
-    created_at: now.toISOString(),
-    expires_at: new Date(now.getTime() + CASE_TIMEOUT_MS).toISOString(),
-    result: null,
-    responded_by: null,
-    decided: null, // resolver for the in-process completion promise
-  };
-  reviewCase.completion = new Promise((resolve) => { reviewCase.decided = resolve; });
-  reviewCase.expirationTimer = setTimeout(() => {
-    expireCase(reviewCase, finishCase);
-  }, CASE_TIMEOUT_MS);
-  cases.set(caseId, reviewCase);
-  return {
-    reviewCase,
-    hitl: {
-      spec_version: '0.8',
-      case_id: caseId,
-      review_url: `${BASE_URL}/review/${caseId}?token=${token}`,
-      poll_url: `${BASE_URL}/api/reviews/${caseId}/status`,
+function createServer() {
+  const server = new McpServer({ name: 'hitl-demo', version: '0.9.0' }, { requestState: { verify: state.verify } })
+
+  server.registerTool('send_emails', {
+    description: 'Send prepared application emails after a person has confirmed on a review page. Demo: records the decision and sends nothing.',
+    inputSchema: z.object({ count: z.number().int().min(1).max(20).describe('How many prepared emails to send') }),
+  }, async ({ count }, { mcpReq }) => {
+    const pending = mcpReq.requestState()
+    if (pending) {
+      // Second round. "accept" means that the page may be opened, not that the person has decided.
+      const consent = inputResponse(mcpReq.inputResponses, 'review')
+      if (consent.kind === 'elicit' && consent.action !== 'accept') reviews.cancelCase(pending.caseId, 'The person did not open the review.')
+      return report(pending.caseId, mcpReq.signal)
+    }
+
+    const { hitl } = reviews.createCase({
       type: 'confirmation',
-      prompt,
-      timeout: '15m',
-      default_action: 'abort',
-      created_at: reviewCase.created_at,
-      expires_at: reviewCase.expires_at,
-    },
-  };
-}
-
-function finishCase(reviewCase) {
-  if (TERMINAL_STATES.includes(reviewCase.status)) {
-    clearTimeout(reviewCase.expirationTimer);
-    reviewCase.decided();
-  }
-}
-
-function settleCase(reviewCase, action) {
-  const submission = parseSubmission({ action }, reviewCase, 'browser_submit');
-  completeCase(reviewCase, submission, finishCase);
-}
-
-function cancelCase(reviewCase) {
-  expireCase(reviewCase, finishCase);
-  if (!TERMINAL_STATES.includes(reviewCase.status)) transition(reviewCase, 'cancelled', finishCase);
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-function reviewPage(reviewCase, token) {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Confirm — HITL Protocol Demo</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 48px auto; padding: 0 16px; color: #1a1a1a; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 24px; }
-    h1 { font-size: 1.2rem; margin-top: 0; }
-    .summary { background: #f6f8fa; border-radius: 8px; padding: 12px; margin: 16px 0; white-space: pre-wrap; }
-    button { width: 100%; padding: 12px; margin-top: 8px; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; }
-    .confirm { background: #1f883d; color: #fff; }
-    .cancel { background: #eee; }
-    footer { margin-top: 24px; font-size: 0.8rem; color: #777; text-align: center; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>${escapeHtml(reviewCase.prompt)}</h1>
-    <div class="summary">${escapeHtml(reviewCase.summary)}</div>
-    <form method="POST" action="/review/${reviewCase.case_id}/respond">
-      <input type="hidden" name="token" value="${escapeHtml(token)}">
-      <button class="confirm" name="action" value="confirm">Confirm</button>
-      <button class="cancel" name="action" value="cancel">Cancel</button>
-    </form>
-  </div>
-  <footer>HITL Protocol v0.8 demo — delivered via MCP URL mode elicitation</footer>
-</body>
-</html>`;
-}
-
-function resultPage(reviewCase) {
-  const headline = reviewCase.status === 'completed' ? (reviewCase.result?.action === 'confirm' ? 'Confirmation recorded ✓' : 'Cancellation recorded') : reviewCase.status === 'cancelled' ? 'Cancelled' : 'Expired';
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${headline}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:420px;margin:48px auto;text-align:center}</style></head>
-<body><h1>${headline}</h1><p>You can close this window and return to your agent.</p></body></html>`;
-}
-
-const httpServer = createServer((req, res) => {
-  const url = new URL(req.url, BASE_URL);
-  const send = (code, body, type = 'text/html') => {
-    res.writeHead(code, { 'Content-Type': `${type}; charset=utf-8` });
-    res.end(body);
-  };
-
-  // GET /review/{caseId}?token=… — the human arrives
-  let match = url.pathname.match(/^\/review\/([\w-]+)$/);
-  if (req.method === 'GET' && match) {
-    const reviewCase = cases.get(match[1]);
-    const token = url.searchParams.get('token');
-    if (!reviewCase || !token || !verifyToken(token, reviewCase.token_hash)) {
-      return send(404, '<h1>Review not found</h1>');
+      prompt: `Send ${emails(count)}?`,
+      context: { description: `${emails(count)} to the selected employers.` },
+      owner: 'mcp-client',
+      timeoutHours: CASE_MINUTES / 60,
+      defaultAction: 'abort',
+      inlineActions: [], // no submit token in the chat
+    })
+    const capabilities = mcpReq.envelope?.[CLIENT_CAPABILITIES_META_KEY] ?? server.server.getClientCapabilities()
+    if (!capabilities?.elicitation?.url) {
+      return reply(`A person has to confirm. Give them this link: ${hitl.review_url}\nThen call poll_review with case_id "${hitl.case_id}".`, { status: 'human_input_required', message: hitl.prompt, hitl })
     }
-    expireCase(reviewCase, finishCase);
-    if (TERMINAL_STATES.includes(reviewCase.status)) return send(200, resultPage(reviewCase));
-    if (reviewCase.status === 'pending') transition(reviewCase, 'opened');
-    return send(200, reviewPage(reviewCase, token));
-  }
+    return inputRequired({
+      inputRequests: { review: inputRequired.elicitUrl({ message: `Confirm sending ${emails(count)} on the review page.`, url: hitl.review_url }) },
+      requestState: await state.mint({ caseId: hitl.case_id }),
+    })
+  })
 
-  // POST /review/{caseId}/respond — the human decides
-  match = url.pathname.match(/^\/review\/([\w-]+)\/respond$/);
-  if (req.method === 'POST' && match) {
-    const reviewCase = cases.get(match[1]);
-    let body = '';
-    let size = 0;
-    let tooLarge = false;
-    req.on('data', (chunk) => {
-      size += Buffer.byteLength(chunk);
-      if (size > 16384) { tooLarge = true; body = ''; return; }
-      if (!tooLarge) body += chunk;
-    });
-    req.on('end', () => {
-      if (tooLarge) return send(413, '<h1>Request too large</h1>');
-      const form = new URLSearchParams(body);
-      const token = form.get('token');
-      const action = form.get('action');
-      if (!reviewCase || !token || !verifyToken(token, reviewCase.token_hash)) {
-        return send(404, '<h1>Review not found</h1>');
-      }
-      if (!['confirm', 'cancel'].includes(action)) return send(400, '<h1>Invalid action</h1>');
-      try { settleCase(reviewCase, action); } catch (error) {
-        if (!(error instanceof ReviewError)) throw error;
-        return send(error.status, resultPage(reviewCase));
-      }
-      send(200, resultPage(reviewCase));
-    });
-    return;
-  }
+  server.registerTool('poll_review', {
+    description: 'Read the result of a review that a person has not answered yet.',
+    inputSchema: z.object({ case_id: z.string() }),
+    annotations: { readOnlyHint: true },
+  }, ({ case_id }, { mcpReq }) => reviews.cases.has(case_id)
+    ? report(case_id, mcpReq.signal)
+    : { ...reply(`Unknown case_id: ${case_id}`), isError: true })
 
-  // GET /api/reviews/{caseId}/status — poll_url for the fallback path
-  match = url.pathname.match(/^\/api\/reviews\/([\w-]+)\/status$/);
-  if (req.method === 'GET' && match) {
-    const reviewCase = cases.get(match[1]);
-    if (!reviewCase) return send(404, JSON.stringify({ error: 'not_found' }), 'application/json');
-    expireCase(reviewCase, finishCase);
-    const poll = pollCase(reviewCase);
-    return send(200, JSON.stringify(poll), 'application/json');
-  }
-
-  send(404, '<h1>Not found</h1>');
-});
-
-// ============================================================
-// MCP Server (stdio) — the binding itself
-// ============================================================
-
-const mcpServer = new McpServer({ name: 'hitl-url-elicitation-demo', version: '0.8.0' });
-
-function clientSupportsUrlElicitation() {
-  const caps = mcpServer.server.getClientCapabilities();
-  // Per MCP spec: an empty elicitation object means form mode only
-  return Boolean(caps?.elicitation && 'url' in caps.elicitation);
+  return server
 }
 
-mcpServer.registerTool(
-  'send_emails',
-  {
-    description:
-      'Demonstrate reviewing prepared application emails via a HITL Protocol page. ' +
-      'Records confirmation only; this local demo never sends emails.',
-    inputSchema: {
-      count: z.number().int().min(1).max(20).describe('How many prepared emails to send'),
-      recipient_hint: z.string().optional().describe('Short description of the recipients'),
-    },
-  },
-  async ({ count, recipient_hint }) => {
-    const summary = `Review sending ${count} application email${count === 1 ? '' : 's'}${recipient_hint ? ` to ${recipient_hint}` : ''}.\nThis local demo records the decision and sends no email.`;
-    const { reviewCase, hitl } = createCase({ prompt: 'Confirm sending emails', summary });
-
-    if (!clientSupportsUrlElicitation()) {
-      // Plain HITL flow: behave like an HTTP 202 — the agent relays the URL and polls
-      log(`Case ${hitl.case_id}: client has no URL elicitation support, falling back to poll flow`);
-      return {
-        content: [{
-          type: 'text',
-          text:
-            'Human confirmation required (HITL Protocol). Forward this review link to the user, ' +
-            `then call poll_review with case_id "${hitl.case_id}" until it reaches a terminal state:\n` +
-            JSON.stringify({ status: 'human_input_required', hitl }, null, 2),
-        }],
-      };
-    }
-
-    // MCP Elicitation Binding: review_url → URL mode elicitation
-    const elicitationId = hitl.case_id;
-    const notifyComplete = mcpServer.server.createElicitationCompletionNotifier(elicitationId);
-    log(`Case ${hitl.case_id}: sending URL mode elicitation`);
-
-    const consent = await mcpServer.server.elicitInput({
-      mode: 'url',
-      message: `Confirm sending ${count} email${count === 1 ? '' : 's'} — opens the service's review page.`,
-      url: hitl.review_url,
-      elicitationId,
-    });
-
-    if (consent.action !== 'accept') {
-      cancelCase(reviewCase);
-      return { content: [{ type: 'text', text: `User ${consent.action}ed the review request. Nothing was sent.` }] };
-    }
-
-    // Consent given — the decision happens out of band in the browser
-    await reviewCase.completion;
-    await notifyComplete().catch((err) => log('completion notification failed:', err.message));
-
-    if (reviewCase.status === 'completed' && reviewCase.result.action === 'confirm') {
-      return {
-        content: [{
-          type: 'text',
-          text: `Confirmation recorded for ${count} email${count === 1 ? '' : 's'}. This local demo does not send emails. ` +
-            `Structured result: ${JSON.stringify({ case_id: hitl.case_id, ...reviewCase.result })}`,
-        }],
-      };
-    }
-    return {
-      content: [{
-        type: 'text',
-        text: `Review ended with status "${reviewCase.status}" — nothing was sent.`,
-      }],
-    };
-  },
-);
-
-mcpServer.registerTool(
-  'poll_review',
-  {
-    description: 'Poll the status of a pending HITL review case (fallback transport when URL elicitation is unavailable).',
-    inputSchema: { case_id: z.string().describe('The HITL case_id to poll') },
-  },
-  async ({ case_id }) => {
-    const reviewCase = cases.get(case_id);
-    if (!reviewCase) return { content: [{ type: 'text', text: `Unknown case_id: ${case_id}` }], isError: true };
-    expireCase(reviewCase, finishCase);
-    const poll = pollCase(reviewCase);
-    return { content: [{ type: 'text', text: JSON.stringify(poll, null, 2) }] };
-  },
-);
-
-// ============================================================
-// Startup
-// ============================================================
-
-export { createCase, settleCase, cancelCase, cases, httpServer };
-
-if (process.env.HITL_DEMO_TEST !== '1') httpServer.listen(PORT, '127.0.0.1', async () => {
-  log(`HITL review service listening on ${BASE_URL}`);
-  const transport = new StdioServerTransport();
-  await mcpServer.connect(transport);
-  log('MCP server connected on stdio');
-});
+// stdout carries the protocol, so messages for people go to stderr.
+serve({ fetch: reviews.fetch, port: PORT, hostname: '127.0.0.1' }, () => {
+  console.error(`HITL review page: http://localhost:${PORT}`)
+  serveStdio(createServer, { onerror: (error) => console.error(error) })
+})
+process.stdin.once('end', () => process.exit()) // the client is gone; do not keep the port
