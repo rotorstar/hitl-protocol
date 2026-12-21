@@ -6,8 +6,8 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "@hitl-protocol/core": "workspace:*",
     "@hono/node-server": "2.1.13",
+    "hitl-reference-demo": "workspace:*",
     "hono": "5.0.3"
   }
 }

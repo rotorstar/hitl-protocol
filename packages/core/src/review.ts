@@ -1,12 +1,12 @@
-/** Local reference-service completion rules. These do not authenticate a person. */
-import { validateSubmitRequest } from '@hitl-protocol/schemas/v0.8'
+/** Decision rules shared by every caller. They do not authenticate a person. */
+import { validateSubmitRequest } from '@hitl-protocol/schemas/v0.9'
 import addFormats from 'ajv-formats'
-import type { ReviewResult, SubmissionContext, SubmitRequest } from '@hitl-protocol/schemas/v0.8'
+import type { ReviewResult, SubmissionContext, SubmitRequest } from '@hitl-protocol/schemas/v0.9'
 import type { ReviewCase } from './types.js'
 import { TERMINAL_STATES, transition } from './state-machine.js'
 
 export class ReviewError extends Error {
-  constructor(public readonly code: string, public readonly status: number, message: string) {
+  constructor(public readonly code: string, public readonly status: number, message: string, public readonly headers: Record<string, string> = {}) {
     super(message)
   }
 }
@@ -36,17 +36,17 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-/** Browser requests have no inline channel claims; inline requests use the canonical v0.8 schema. */
+/** Browser requests have no inline channel claims; inline requests use the canonical v0.9 schema. */
 export function parseSubmission(body: unknown, rc: ReviewCase, mode: 'browser_submit' | 'inline_submit'): ValidatedSubmission {
   if (!isObject(body) || typeof body.action !== 'string' || (body.data !== undefined && !isObject(body.data))) {
     throw new ReviewError('invalid_submission', 400, 'Expected an action string and an optional data object.')
   }
-  let submissionContext: SubmissionContext = { mode }
+  let submissionContext: SubmissionContext = { mode: 'browser_submit' }
   if (mode === 'inline_submit') {
     if (!validateSubmitRequest(body)) throw new ReviewError('invalid_submission', 400, 'Invalid inline submission.')
     const inline = body as unknown as SubmitRequest
-    // This demo has no proof provider; never silently ignore required proof material.
-    if (inline.verification_evidence?.length) throw new ReviewError('unsupported_verification', 400, 'This local demo does not verify external evidence.')
+    // This service has no proof provider; never silently ignore required proof material.
+    if (inline.verification_evidence?.length) throw new ReviewError('unsupported_verification', 400, 'This service does not verify external evidence.')
     if (!rc.inline_actions.includes(body.action)) throw new ReviewError('action_not_inline', 403, 'Use the original HITL review URL for this action.')
     submissionContext = { mode, submitted_via: inline.submitted_via, submitted_by: inline.submitted_by }
   } else if (Object.keys(body).some((key) => key !== 'action' && key !== 'data')) {
@@ -122,9 +122,11 @@ function validateInput(data: Record<string, unknown>, form: unknown): void {
   }
 }
 
-/** The timer is an optimization; every request also resolves expiry from the deadline. */
+export const isTerminal = (rc: ReviewCase): boolean => TERMINAL_STATES.includes(rc.status)
+
+/** Applies the deadline. Call before every read or write of a case. */
 export function expireCase(rc: ReviewCase, onTransition?: (rc: ReviewCase) => void, now = Date.now()): boolean {
-  if (TERMINAL_STATES.includes(rc.status)) return false
+  if (isTerminal(rc)) return false
   const deadline = Date.parse(rc.expires_at)
   if (!Number.isFinite(deadline)) throw new ReviewError('invalid_case', 500, 'Invalid review deadline.')
   if (now < deadline) return false
@@ -137,7 +139,7 @@ export function completeCase(rc: ReviewCase, submission: ValidatedSubmission, on
   const decision = structuredClone(submission)
   expireCase(rc, onTransition, now)
   if (rc.status === 'expired') throw new ReviewError('case_expired', 410, 'This review case has expired.')
-  if (TERMINAL_STATES.includes(rc.status)) throw new ReviewError('duplicate_submission', 409, 'This review case is no longer accepting responses.')
+  if (isTerminal(rc)) throw new ReviewError('duplicate_submission', 409, 'This review case is no longer accepting responses.')
   // transition cannot fail after the final check; observers run only after all decision fields are set.
   rc.result = decision.result
   rc.submission_context = decision.submission_context
@@ -153,6 +155,7 @@ export function pollCase(rc: ReviewCase): Record<string, unknown> {
     if (rc.responded_by) response.responded_by = rc.responded_by
   }
   if (rc.status === 'expired') response.default_action = rc.default_action
+  if (rc.status === 'cancelled' && rc.cancel_reason) response.reason = rc.cancel_reason
   return response
 }
 

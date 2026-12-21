@@ -6,7 +6,7 @@
  * (SSE notification, cleanup timers) from the pure state machine logic.
  */
 
-import type { ReviewStatus } from '@hitl-protocol/schemas/v0.8'
+import type { ReviewStatus } from '@hitl-protocol/schemas/v0.9'
 
 import type { ReviewCase } from './types.js'
 

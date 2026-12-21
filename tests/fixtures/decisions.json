@@ -1,0 +1,171 @@
+{
+  "approval": {
+    "valid": {
+      "action": "edit",
+      "data": {
+        "feedback": "Add a rollback test"
+      }
+    },
+    "invalid": [
+      {
+        "action": "select"
+      }
+    ]
+  },
+  "selection": {
+    "valid": {
+      "action": "select",
+      "data": {
+        "selected": [
+          "job_001",
+          "job_003"
+        ],
+        "note": "Both look good"
+      }
+    },
+    "invalid": [
+      {
+        "action": "select"
+      },
+      {
+        "action": "select",
+        "data": {
+          "selected": []
+        }
+      },
+      {
+        "action": "select",
+        "data": {
+          "selected": [
+            "missing"
+          ]
+        }
+      },
+      {
+        "action": "select",
+        "data": {
+          "selected": [
+            "job_001",
+            "job_001"
+          ]
+        }
+      }
+    ]
+  },
+  "input": {
+    "valid": {
+      "action": "submit",
+      "data": {
+        "salary_expectation": 65000,
+        "start_date": "2027-02-01",
+        "work_auth": "visa_required",
+        "visa_note": "Permit runs until June"
+      }
+    },
+    "invalid": [
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": 65000,
+          "work_auth": "citizen"
+        }
+      },
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": "65000",
+          "start_date": "2027-02-01",
+          "work_auth": "citizen"
+        }
+      },
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": 1,
+          "start_date": "2027-02-01",
+          "work_auth": "citizen"
+        }
+      },
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": 65000,
+          "start_date": "2027-02-30",
+          "work_auth": "citizen"
+        }
+      },
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": 65000,
+          "start_date": "2027-02-01",
+          "work_auth": "unknown"
+        }
+      },
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": 65000,
+          "start_date": "2027-02-01",
+          "work_auth": "citizen",
+          "visa_note": "hidden for citizens"
+        }
+      },
+      {
+        "action": "submit",
+        "data": {
+          "salary_expectation": 65000,
+          "start_date": "2027-02-01",
+          "work_auth": "citizen",
+          "extra": true
+        }
+      }
+    ]
+  },
+  "confirmation": {
+    "valid": {
+      "action": "confirm",
+      "data": {
+        "confirmed_items": [
+          "email_1",
+          "email_2"
+        ]
+      }
+    },
+    "invalid": [
+      null,
+      [],
+      {
+        "action": 3
+      },
+      {
+        "action": "launch"
+      },
+      {
+        "action": "confirm",
+        "data": "bad"
+      },
+      {
+        "action": "confirm",
+        "submitted_by": {
+          "name": "forged"
+        }
+      }
+    ]
+  },
+  "escalation": {
+    "valid": {
+      "action": "retry",
+      "data": {
+        "modified_params": {
+          "memory": "4GB"
+        }
+      }
+    },
+    "invalid": [
+      {
+        "action": "confirm"
+      }
+    ]
+  }
+}

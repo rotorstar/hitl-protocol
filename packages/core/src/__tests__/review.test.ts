@@ -4,7 +4,7 @@ import { completeCase, expireCase, parseSubmission, pollCase, serializeReviewDat
 import type { ReviewCase } from '../index.js'
 
 function makeCase(): ReviewCase {
-  return { case_id: 'case_1', type: 'confirmation', status: 'pending', prompt: 'Confirm?', token_hash: hashToken('review'), submit_token_hash: hashToken('submit'), inline_actions: ['confirm', 'cancel'], context: {}, created_at: '2026-10-06T00:00:00Z', expires_at: '2026-10-07T00:00:00Z', default_action: 'abort', version: 1, etag: '"v1-pending"', result: null, responded_by: null }
+  return { case_id: 'case_1', type: 'confirmation', status: 'pending', owner: 'agent-a', prompt: 'Confirm?', token_hash: hashToken('review'), submit_token_hash: hashToken('submit'), inline_actions: ['confirm', 'cancel'], context: {}, created_at: '2026-10-06T00:00:00Z', expires_at: '2026-10-07T00:00:00Z', default_action: 'abort', version: 1, etag: '"v1-pending"', result: null, responded_by: null }
 }
 
 describe('Atomic local completion and request-time expiry', () => {

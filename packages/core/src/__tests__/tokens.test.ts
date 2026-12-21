@@ -66,6 +66,7 @@ describe('Token Utilities', () => {
         case_id: 'test_001',
         type: 'approval',
         status: 'pending',
+        owner: 'agent-a',
         prompt: 'Test',
         token_hash: hashToken(reviewToken),
         submit_token_hash: hashToken(submitToken),

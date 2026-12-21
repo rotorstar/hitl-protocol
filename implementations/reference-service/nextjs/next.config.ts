@@ -1,5 +1,8 @@
-import type { NextConfig } from 'next';
+import type { NextConfig } from 'next'
 
-const nextConfig: NextConfig = {};
+const config: NextConfig = {
+  // Load the demo with Node instead of bundling it: it reads the review page from the repository.
+  serverExternalPackages: ['hitl-reference-demo'],
+}
 
-export default nextConfig;
+export default config

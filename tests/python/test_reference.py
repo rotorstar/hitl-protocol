@@ -1,149 +1,219 @@
-"""Exercise actual FastAPI requests and storage, not a copied implementation."""
+"""The scenarios of tests/node/reference-contract.test.js against the Python service."""
+
 import asyncio
 import json
-from urllib.parse import urlsplit
+import re
+from datetime import datetime, timezone
+from pathlib import Path
 
 import httpx
-from jsonschema import Draft202012Validator
+import pytest
 
-from test_schema import make_registry
+from test_contract_matrix import VALIDATORS
 
-
-def test_inline_and_browser_contract(reference_server, poll_schema, form_field_schema, verification_policy_schema, verification_result_schema, submission_context_schema):
-    registry = make_registry(form_field_schema, verification_policy_schema, verification_result_schema, submission_context_schema)
-    validator = Draft202012Validator(poll_schema, registry=registry)
-
-    async def scenario():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=reference_server.app), base_url="http://localhost") as client:
-            hitl = (await client.post("/api/demo?type=confirmation")).json()["hitl"]
-            assert hitl["spec_version"] == "0.8"
-            target = urlsplit(hitl["submit_url"]).path
-            headers = {"authorization": "Bearer " + hitl["submit_token"]}
-            body = {"action": "confirm", "submitted_via": "x-cli", "submitted_by": {"platform": "x-cli", "platform_user_id": "claimed"}}
-            assert (await client.post(target, headers=headers, json=body)).status_code == 200
-            poll = (await client.get(urlsplit(hitl["poll_url"]).path)).json()
-            assert validator.is_valid(poll), list(validator.iter_errors(poll))
-            assert "responded_by" not in poll
-            assert poll["submission_context"]["submitted_by"]["platform_user_id"] == "claimed"
-            assert (await client.post(target, headers=headers, json={**body, "action": "cancel"})).status_code == 409
-            assert (await client.get(urlsplit(hitl["poll_url"]).path)).json() == poll
-            browser = (await client.post("/api/demo?type=confirmation")).json()["hitl"]
-            token = urlsplit(browser["review_url"]).query
-            target = f'/reviews/{browser["case_id"]}/respond?{token}'
-            assert (await client.post(target, json={"action": "confirm", "submitted_by": {"name": "forged"}})).status_code == 400
-            assert (await client.post(target, json={"action": "confirm", "data": {}})).status_code == 200
-
-    asyncio.run(scenario())
-    reference_server.store.clear()
+DECISIONS = json.loads((Path(__file__).parents[1] / "fixtures" / "decisions.json").read_text())
+SAME_ORIGIN = {"sec-fetch-site": "same-origin"}
+PAST = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 
-def test_expiry_invalid_body_and_escaping(reference_server):
-    async def scenario():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=reference_server.app), base_url="http://localhost") as client:
-            hitl = (await client.post("/api/demo?type=confirmation")).json()["hitl"]
-            token = urlsplit(hitl["review_url"]).query
-            target = f'/reviews/{hitl["case_id"]}/respond?{token}'
-            for body in [None, [], {"action": 3}, {"action": "unknown"}, {"action": "confirm", "data": "bad"}]:
-                assert (await client.post(target, content=json.dumps(body), headers={"content-type": "application/json"})).status_code == 400
-            assert (await client.post(target, content="{bad", headers={"content-type": "application/json"})).status_code == 400
-            rc = reference_server.store[hitl["case_id"]]
-            rc["prompt"] = "$& $` $' {{hitl_data_json}} {{prompt}} </script><script>alert(1)</script>"
-            rc["context"] = {"description": "$& $` $' {{hitl_data_json}} </script><script>alert(2)</script>"}
-            html = (await client.get(urlsplit(hitl["review_url"]).path + "?" + token)).text
-            assert "</script><script>alert(1)</script>" not in html
-            rendered_data = json.loads(html.split('id="hitl-data">', 1)[1].split('</script>', 1)[0])
-            assert rendered_data["prompt"] == rc["prompt"]
-            assert rendered_data["context"] == rc["context"]
-            rc["expires_at"] = "2000-01-01T00:00:00Z"
-            assert (await client.post(target, json={"action": "confirm"})).status_code == 410
-            assert rc["result"] is None
-            poll = (await client.get(urlsplit(hitl["poll_url"]).path)).json()
-            assert poll["status"] == "expired"
-            assert "expired_at" in poll and poll["default_action"] == "skip"
-
-    asyncio.run(scenario())
-    reference_server.store.clear()
+def inline(action="confirm"):
+    return {"action": action, "submitted_via": "x-cli", "submitted_by": {"platform": "x-cli", "platform_user_id": "claimed"}}
 
 
-def test_body_parsing_race_preserves_winner(reference_server):
-    class DelayedRequest:
-        headers = {}
-
-        def __init__(self, body, event):
-            self.body, self.event = body, event
-
-        async def json(self):
-            await self.event.wait()
-            return self.body
-
-    async def scenario():
-        from fastapi import HTTPException
-        created = await reference_server.create_demo("confirmation")
-        hitl = json.loads(created.body)["hitl"]
-        token = urlsplit(hitl["review_url"]).query.split("=", 1)[1]
-        first, second = asyncio.Event(), asyncio.Event()
-        tasks = [asyncio.create_task(reference_server.submit_response(hitl["case_id"], DelayedRequest({"action": "confirm"}, first), token)), asyncio.create_task(reference_server.submit_response(hitl["case_id"], DelayedRequest({"action": "cancel"}, second), token))]
-        await asyncio.sleep(0)
-        first.set(); await tasks[0]
-        second.set()
-        try:
-            await tasks[1]
-            assert False, "Duplicate response must fail"
-        except HTTPException as error:
-            assert error.status_code == 409
-        assert reference_server.store[hitl["case_id"]]["result"]["action"] == "confirm"
-
-    asyncio.run(scenario())
-    reference_server.store.clear()
+def assert_valid(schema, body):
+    assert not [error.message for error in VALIDATORS["0.9"][schema].iter_errors(body)]
 
 
-def test_actual_form_selection_and_token_contracts(reference_server):
-    async def scenario():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=reference_server.app), base_url="http://localhost") as client:
-            confirmation = (await client.post("/api/demo?type=confirmation")).json()["hitl"]
-            target = urlsplit(confirmation["submit_url"]).path
-            review_token = urlsplit(confirmation["review_url"]).query.split("=", 1)[1]
-            assert (await client.post(target, json={"action": "confirm"})).status_code == 401
-            assert (await client.post(target, headers={"authorization": "Bearer " + review_token}, json={"action": "confirm"})).status_code == 401
-            assert (await client.get(urlsplit(confirmation["review_url"]).path + "?token=" + confirmation["submit_token"])).status_code == 401
-            hitl = (await client.post("/api/demo?type=input")).json()["hitl"]
-            target = f'/reviews/{hitl["case_id"]}/respond?{urlsplit(hitl["review_url"]).query}'
-            valid = {"salary_expectation": 65000, "start_date": "2026-10-20", "work_auth": "citizen"}
-            for data in [{**valid, "salary_expectation": "65000"}, {**valid, "start_date": "2026-02-30"}, {**valid, "work_auth": "unknown"}]:
-                assert (await client.post(target, json={"action": "submit", "data": data})).status_code == 400
-            assert (await client.post(target, json={"action": "submit", "data": valid})).status_code == 200
-            assert reference_server.store[hitl["case_id"]]["result"]["data"] == valid
-            selection = (await client.post("/api/demo?type=selection")).json()["hitl"]
-            target = f'/reviews/{selection["case_id"]}/respond?{urlsplit(selection["review_url"]).query}'
-            assert (await client.post(target, json={"action": "select", "data": {"selected": ["missing"]}})).status_code == 400
-            assert (await client.post(target, json={"action": "select", "data": {"selected": ["job_001"]}})).status_code == 200
+@pytest.fixture
+def run(reference_server):
+    """Run an async scenario with an HTTP client that is connected to the real application."""
 
-    asyncio.run(scenario())
-    reference_server.store.clear()
+    def runner(scenario):
+        async def connected():
+            transport = httpx.ASGITransport(app=reference_server.app)
+            async with httpx.AsyncClient(transport=transport, base_url=reference_server.BASE_URL) as client:
+                await scenario(client)
+
+        asyncio.run(connected())
+        reference_server.cases.clear()
+
+    return runner
 
 
-def test_deadline_is_checked_after_body_parsing(reference_server):
-    class DeadlineRequest:
-        headers = {}
+@pytest.fixture
+def agent(reference_server):
+    return {"authorization": f"Bearer {reference_server.AGENT_KEY}"}
 
-        def __init__(self, case):
-            self.case = case
 
-        async def json(self):
-            self.case["expires_at"] = "2000-01-01T00:00:00Z"
-            return {"action": "confirm"}
+@pytest.fixture
+def create(agent):
+    async def new_case(client, type="confirmation"):
+        response = await client.post(f"/api/demo?type={type}", headers=agent)
+        assert response.status_code == 202
+        assert response.headers["cache-control"] == "no-store"
+        hitl = response.json()["hitl"]
+        assert_valid("hitl-object", hitl)
+        return hitl
 
-    async def scenario():
-        from fastapi import HTTPException
-        hitl = json.loads((await reference_server.create_demo("confirmation")).body)["hitl"]
-        rc = reference_server.store[hitl["case_id"]]
-        token = urlsplit(hitl["review_url"]).query.split("=", 1)[1]
-        try:
-            await reference_server.submit_response(hitl["case_id"], DeadlineRequest(rc), token)
-            assert False, "Expired response must fail"
-        except HTTPException as error:
-            assert error.status_code == 410
-        assert rc["status"] == "expired" and rc["result"] is None
+    return new_case
 
-    asyncio.run(scenario())
-    reference_server.store.clear()
+
+async def submit(client, hitl, body=None, token=None):
+    return await client.post(hitl["submit_url"], headers={"authorization": f"Bearer {token or hitl['submit_token']}"}, json=body or inline())
+
+
+async def open_review(client, hitl):
+    link = await client.get(hitl["review_url"])
+    assert link.status_code == 303
+    assert re.search(rf"Path=/review/{hitl['case_id']}; SameSite=lax", link.headers["set-cookie"])
+    cookie = {"cookie": link.headers["set-cookie"].split(";")[0]}
+    client.cookies.clear()
+    return cookie, await client.get(link.headers["location"], headers=cookie)
+
+
+def page_data(response):
+    return json.loads(re.search(r'id="hitl-data">(.*?)</script>', response.text, re.DOTALL)[1])
+
+
+def test_discovery(run):
+    async def scenario(client):
+        body = (await client.get("/.well-known/hitl.json")).json()
+        assert_valid("discovery-response", body)
+        assert body["hitl_protocol"]["spec_version"] == "0.9"
+
+    run(scenario)
+
+
+def test_only_the_agent_creates_known_types(run, agent):
+    async def scenario(client):
+        assert (await client.post("/api/demo")).status_code == 401
+        for name in ("constructor", "__proto__", "unknown"):
+            response = await client.post(f"/api/demo?type={name}", headers=agent)
+            assert response.status_code == 400
+            assert response.json().keys() == {"error", "message"}
+
+    run(scenario)
+
+
+@pytest.mark.parametrize("review_type", DECISIONS)
+def test_from_link_to_polled_result(run, create, agent, review_type):
+    async def scenario(client):
+        hitl = await create(client, review_type)
+        cookie, page = await open_review(client, hitl)
+        assert page.status_code == 200
+        assert "default-src 'none'" in page.headers["content-security-policy"]
+        assert page_data(page)["prompt"] == hitl["prompt"]
+        respond = f"/review/{hitl['case_id']}/respond"
+        for body in DECISIONS[review_type]["invalid"]:
+            refused = await client.post(respond, headers=cookie | SAME_ORIGIN, content=json.dumps(body))
+            assert refused.status_code == 400, body
+            assert refused.json().keys() == {"error", "message", "case_id"}
+        valid = DECISIONS[review_type]["valid"]
+        assert (await client.post(respond, headers=cookie | SAME_ORIGIN, json=valid)).status_code == 200
+        poll = (await client.get(hitl["poll_url"], headers=agent)).json()
+        assert_valid("poll-response", poll)
+        assert poll["result"] == valid and poll["submission_context"] == {"mode": "browser_submit"}
+        closed = page_data(await client.get(f"/review/{hitl['case_id']}", headers=cookie))
+        assert closed == {"type": review_type, "status": "completed", "prompt": hitl["prompt"], "action": valid["action"]}
+
+    run(scenario)
+
+
+def test_refuses_other_sites_and_missing_sessions(run, create, reference_server):
+    async def scenario(client):
+        hitl, other = await create(client), await create(client)
+        cookie, _ = await open_review(client, hitl)
+        respond = f"/review/{hitl['case_id']}/respond"
+        for headers in ({"sec-fetch-site": "cross-site"}, {"origin": "https://evil.example"}, {}):
+            assert (await client.post(respond, headers=cookie | headers, json={"action": "confirm"})).status_code == 403
+        assert (await client.post(respond, headers=SAME_ORIGIN, json={"action": "confirm"})).status_code == 401
+        assert (await client.post(f"/review/{other['case_id']}/respond", headers=cookie | SAME_ORIGIN, json={"action": "confirm"})).status_code == 401
+        refused = await client.get(f"/review/{hitl['case_id']}?token={hitl['submit_token']}")
+        assert refused.status_code == 401 and page_data(refused)["status"] == "unavailable"
+        assert (await client.post(respond, headers=cookie | {"origin": reference_server.BASE_URL}, json={"action": "confirm"})).status_code == 200
+
+    run(scenario)
+
+
+def test_exactly_one_inline_decision(run, create, agent):
+    async def scenario(client):
+        hitl = await create(client)
+        review_token = httpx.URL(hitl["review_url"]).params["token"]
+        assert (await submit(client, hitl, token=review_token)).status_code == 401
+        responses = await asyncio.gather(submit(client, hitl), submit(client, hitl, inline("cancel")), submit(client, hitl))
+        assert sorted(response.status_code for response in responses) == [200, 409, 409]
+        poll = (await client.get(hitl["poll_url"], headers=agent)).json()
+        assert_valid("poll-response", poll)
+        assert "responded_by" not in poll
+        assert (await submit(client, await create(client, "approval"), inline("edit"))).status_code == 403
+
+    run(scenario)
+
+
+def test_deadline_is_checked_after_the_body_has_arrived(run, create, agent, reference_server):
+    async def scenario(client):
+        hitl = await create(client)
+        case = reference_server.cases[hitl["case_id"]]
+
+        async def slow_body():
+            case.expires_at = PAST
+            yield json.dumps(inline()).encode()
+
+        etag = (await client.get(hitl["poll_url"], headers=agent)).headers["etag"]
+        late = await client.post(hitl["submit_url"], headers={"authorization": f"Bearer {hitl['submit_token']}"}, content=slow_body())
+        assert late.status_code == 410
+        poll = await client.get(hitl["poll_url"], headers=agent | {"if-none-match": etag})
+        assert poll.status_code == 200
+        assert_valid("poll-response", poll.json())
+        assert poll.json()["status"] == "expired" and poll.json()["default_action"] == "skip"
+
+    run(scenario)
+
+
+def test_polling_access_etag_and_rate_limit(run, create, agent):
+    async def scenario(client):
+        hitl = await create(client)
+        for url in (hitl["poll_url"], hitl["events_url"]):
+            assert (await client.get(url)).status_code == 401
+        first = await client.get(hitl["poll_url"], headers=agent)
+        assert first.headers["cache-control"] == "no-store"
+        assert (await client.get(hitl["poll_url"], headers=agent | {"if-none-match": first.headers["etag"]})).status_code == 304
+        codes = [(await client.get(hitl["poll_url"], headers=agent)).status_code for _ in range(59)]
+        assert codes == [200] * 58 + [429]
+
+    run(scenario)
+
+
+def test_event_stream_ends_with_the_decision(run, create, agent):
+    async def scenario(client):
+        hitl = await create(client)
+        stream = asyncio.create_task(client.get(hitl["events_url"], headers=agent))
+        await asyncio.sleep(0.05)
+        await submit(client, hitl)
+        text = (await stream).text
+        assert re.findall(r"^event: (.+)$", text, re.MULTILINE) == ["review.completed"]
+        assert json.loads(re.search(r"^data: (.+)$", text, re.MULTILINE)[1])["result"]["action"] == "confirm"
+
+    run(scenario)
+
+
+def test_hostile_text_stays_inert(run, create, reference_server):
+    async def scenario(client):
+        hitl = await create(client)
+        case = reference_server.cases[hitl["case_id"]]
+        case.prompt = "{{hitl_data_json}} </script><script>alert(1)</script>"
+        _, page = await open_review(client, hitl)
+        assert "<script>alert(1)" not in page.text
+        assert page_data(page)["prompt"] == case.prompt
+
+    run(scenario)
+
+
+def test_unknown_paths_use_the_error_shape(run, agent):
+    async def scenario(client):
+        for path in ("/nope", "/api/reviews/review_missing/status"):
+            response = await client.get(path, headers=agent)
+            assert response.status_code == 404
+            assert response.json().keys() == {"error", "message"}
+
+    run(scenario)

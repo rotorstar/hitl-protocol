@@ -1,0 +1,140 @@
+[
+  {
+    "type": "selection",
+    "prompt": "Select which jobs to apply for",
+    "context": {
+      "items": [
+        {
+          "id": "job_001",
+          "title": "Senior Frontend Engineer",
+          "description": "React and Next.js at TechCorp, Berlin",
+          "metadata": {
+            "salary": "85–110k EUR",
+            "remote": "Hybrid"
+          }
+        },
+        {
+          "id": "job_002",
+          "title": "Full-Stack Developer",
+          "description": "Node.js and React at StartupXYZ",
+          "metadata": {
+            "salary": "70–95k EUR",
+            "remote": "Fully remote"
+          }
+        },
+        {
+          "id": "job_003",
+          "title": "Tech Lead",
+          "description": "Team of eight, microservices",
+          "metadata": {
+            "salary": "110–140k EUR",
+            "remote": "On site"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "type": "approval",
+    "prompt": "Approve production deployment v2.4.0",
+    "context": {
+      "artifact": {
+        "title": "Production deployment v2.4.0",
+        "content": "Changes:\n- Updated sign-in\n- Fixed rate limiter\n\nRisk: medium\nRollback: automated",
+        "metadata": {
+          "environment": "production",
+          "commit": "a1b2c3d"
+        }
+      }
+    }
+  },
+  {
+    "type": "input",
+    "prompt": "Complete the application details",
+    "context": {
+      "form": {
+        "fields": [
+          {
+            "key": "salary_expectation",
+            "label": "Salary expectation (EUR per year)",
+            "type": "number",
+            "required": true,
+            "sensitive": true,
+            "validation": {
+              "min": 30000,
+              "max": 300000
+            }
+          },
+          {
+            "key": "start_date",
+            "label": "Earliest start date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "key": "work_auth",
+            "label": "Work authorization",
+            "type": "select",
+            "required": true,
+            "options": [
+              {
+                "value": "citizen",
+                "label": "EU citizen"
+              },
+              {
+                "value": "blue_card",
+                "label": "EU Blue Card"
+              },
+              {
+                "value": "visa_required",
+                "label": "Visa required"
+              }
+            ]
+          },
+          {
+            "key": "visa_note",
+            "label": "What should the employer know about your visa?",
+            "type": "textarea",
+            "conditional": {
+              "field": "work_auth",
+              "operator": "eq",
+              "value": "visa_required"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "confirmation",
+    "prompt": "Confirm sending 2 emails",
+    "context": {
+      "description": "The following emails will be sent:",
+      "items": [
+        {
+          "id": "email_1",
+          "label": "Application to TechCorp"
+        },
+        {
+          "id": "email_2",
+          "label": "Application to StartupXYZ"
+        }
+      ]
+    }
+  },
+  {
+    "type": "escalation",
+    "prompt": "Deployment failed. How should we proceed?",
+    "context": {
+      "error": {
+        "title": "Deployment failed",
+        "summary": "The container ran out of memory during startup",
+        "details": "Error: OOMKilled\nMemory: 2.1 GB of 2 GB"
+      },
+      "params": {
+        "memory": "2GB",
+        "replicas": "3"
+      }
+    }
+  }
+]

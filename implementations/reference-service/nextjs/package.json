@@ -7,7 +7,7 @@
     "start": "next start --hostname 127.0.0.1 --port 3459"
   },
   "dependencies": {
-    "@hitl-protocol/core": "workspace:*",
+    "hitl-reference-demo": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
