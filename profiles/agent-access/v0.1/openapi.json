@@ -83,68 +83,6 @@
               }
             }
           },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "WWW-Authenticate": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "DPoP-Nonce": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -251,36 +189,6 @@
               }
             }
           },
-          "404": {
-            "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -347,16 +255,6 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
@@ -391,26 +289,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -569,16 +447,6 @@
               }
             }
           },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -672,16 +540,6 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
@@ -716,26 +574,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -837,16 +675,6 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
@@ -881,26 +709,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -1131,48 +939,8 @@
               }
             }
           },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "text/html": {
                 "schema": {
@@ -1244,20 +1012,10 @@
         },
         "responses": {
           "303": {
-            "description": "Enrollment confirmed; browser redirect"
+            "description": "Enrollment confirmed; redirect to the page, which also restarts an expired sign-in"
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
               "text/html": {
                 "schema": {
@@ -1278,16 +1036,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
             "content": {
               "text/html": {
                 "schema": {
@@ -1372,48 +1120,8 @@
           "303": {
             "description": "Token-free URL or login/confirmation redirect; Location header"
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
             "content": {
               "text/html": {
                 "schema": {
@@ -1501,20 +1209,10 @@
         },
         "responses": {
           "303": {
-            "description": "Immutable decision recorded; browser redirect"
+            "description": "Immutable decision recorded; redirect to the page, which also restarts an expired sign-in"
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
               "text/html": {
                 "schema": {
@@ -1609,66 +1307,6 @@
           "303": {
             "description": "Token-free URL or login/confirmation redirect; Location header"
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -1735,20 +1373,10 @@
         "description": "Idempotent local revocation; owner identity and CSRF required.",
         "responses": {
           "303": {
-            "description": "Grant revoked; browser redirect"
+            "description": "Grant revoked; redirect to the page, which also restarts an expired sign-in"
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
               "text/html": {
                 "schema": {
@@ -1769,26 +1397,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "text/html": {
                 "schema": {

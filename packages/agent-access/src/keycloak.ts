@@ -17,7 +17,7 @@ const IntrospectionSchema = z.object({
 }).passthrough()
 export interface KeycloakAuthConfig {
   issuer: string; audience: string; introspectionClientId: string; introspectionClientSecret: string
-  jwksUrl?: string; introspectionUrl?: string; fetch?: typeof fetch
+  fetch?: typeof fetch
   /** Test override only; must use the persistence/cleanup clock domain. */
   now?: () => Date
   allowInsecureLocalhost?: boolean
@@ -62,8 +62,8 @@ export class KeycloakAuthenticator {
     if (issuer.search || issuer.href.endsWith('/')) throw new TypeError('Issuer must have no query or trailing slash')
     this.fetcher = config.fetch ?? fetch
     this.now = () => proofStoreOperation(async () => config.now ? config.now() : this.store.now())
-    const jwksUrl = requireTrustedEndpoint(config.jwksUrl ?? `${config.issuer}/protocol/openid-connect/certs`, config.allowInsecureLocalhost)
-    this.introspectionUrl = requireTrustedEndpoint(config.introspectionUrl ?? `${config.issuer}/protocol/openid-connect/token/introspect`, config.allowInsecureLocalhost)
+    const jwksUrl = new URL(`${config.issuer}/protocol/openid-connect/certs`)
+    this.introspectionUrl = new URL(`${config.issuer}/protocol/openid-connect/token/introspect`)
     // Endpoints are deployment configuration, never selected from a token or request.
     this.jwks = createRemoteJWKSet(jwksUrl, { timeoutDuration: 2000, cacheMaxAge: 300_000, [customFetch]: this.fetcher })
   }

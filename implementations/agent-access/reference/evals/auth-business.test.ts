@@ -309,7 +309,7 @@ describe('E4–E10 · actual HTTP, PostgreSQL 18 and Keycloak DPoP', { concurren
     }
   }, 30000)
 
-  it.each(['review', 'enrollment'] as const)('E5/E8 %s auth freshness expiring at guarded SQL dispatch returns 401 and rolls back without expiring business state', async (kind) => {
+  it.each(['review', 'enrollment'] as const)('E5/E8 %s auth freshness expiring at guarded SQL dispatch restarts the page and rolls back without expiring business state', async (kind) => {
     const owner = await harness.context()
     const page = await owner.newPage()
     const agent = kind === 'enrollment' ? await harness.loginAgent('alice') : alice
@@ -337,9 +337,7 @@ describe('E4–E10 · actual HTTP, PostgreSQL 18 and Keycloak DPoP', { concurren
       const path = kind === 'review' ? `/review/${id}/respond` : `/connect/${id}`
       const response = await owner.request.post(`http://127.0.0.1:8794${path}`, { maxRedirects: 0,
         headers: { Origin: PUBLIC_BASE }, form: { csrf: token, ...(kind === 'review' ? { action: 'confirm' } : {}) } })
-      expect(response.status()).toBe(401)
-      expect(response.headers()['content-type']).toContain('text/html')
-      expect(await response.text()).toContain('Please sign in again before making this decision.')
+      expect([response.status(), response.headers()['location']]).toEqual([303, kind === 'review' ? `/review/${id}` : `/connect/${id}`])
       expect(worker.output()).toContain('EVAL_GUARDED_WRITE_CAPTURED')
       if (proposal) {
         z.object({ status: z.literal('pending'), version: z.literal(1), completed_at: z.null(), result: z.null() }).parse(
@@ -438,7 +436,7 @@ describe('E4–E10 · actual HTTP, PostgreSQL 18 and Keycloak DPoP', { concurren
       const responses = await Promise.all(['confirm', 'cancel'].map((action) => aliceBrowser.request.post(
         `${PUBLIC_BASE}/review/${prepared.caseId}/respond`, { form: { csrf: token, action },
           headers: { Origin: PUBLIC_BASE }, maxRedirects: 0 })))
-      expect(responses.map((response) => response.status()).sort()).toEqual([303, 409])
+      expect(responses.map((response) => response.status()).sort()).toEqual([303, 303])
       const Decision = z.object({ result: z.object({ action: z.enum(['confirm', 'cancel']) }), reviewer: z.object({ iss: z.literal(ISSUER), sub: z.string() }), status: z.literal('completed') })
       const decision = Decision.parse((await harness.pool.query('SELECT result,reviewer,status FROM reviews WHERE id=$1', [prepared.caseId])).rows[0])
       expect(await effectCount(prepared.operation.operation_id)).toBe(0)

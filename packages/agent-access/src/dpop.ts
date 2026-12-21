@@ -36,7 +36,7 @@ export async function createDPoPProof(options: CreateDPoPProofOptions): Promise<
 }
 export interface ValidatedDPoP { jkt: string; jti: string; nonce?: string; iat: number; expiresAt: Date }
 export async function verifyDPoPProof(request: Request, accessToken: string, expectedJkt: string,
-  now = new Date(), windowSeconds = 60): Promise<ValidatedDPoP> {
+  now = new Date()): Promise<ValidatedDPoP> {
   const encoded = request.headers.get('DPoP')
   if (!encoded || encoded.length > 8192) throw new AgentAccessError('invalid_dpop', 401)
   try {
@@ -50,7 +50,7 @@ export async function verifyDPoPProof(request: Request, accessToken: string, exp
     const proof = ProofSchema.parse(payload)
     const nowSeconds = Math.floor(now.getTime() / 1000)
     // The acceptance deadline and replay-retention deadline are identical and exclusive.
-    const expiresAt = new Date(Math.min(proof.iat + windowSeconds + 30,
+    const expiresAt = new Date(Math.min(proof.iat + 60 + 30,
       typeof payload.exp === 'number' ? payload.exp : Infinity) * 1000)
     if (now >= expiresAt || proof.iat > nowSeconds + 30
       || proof.htm !== request.method || normalizeDPoPUrl(proof.htu) !== normalizeDPoPUrl(request.url)

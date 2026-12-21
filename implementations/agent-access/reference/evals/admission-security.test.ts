@@ -46,11 +46,12 @@ describe('Admission and browser boundaries · actual HTTP, PostgreSQL and OIDC',
     expect(await allocatedBrowserState()).toEqual(before)
   })
 
-  it.each(['/connect/enroll_missing', '/review/review_missing/respond', '/account/agents/principal_missing/revoke'])('unauthenticated POST %s allocates no session', async (path) => {
+  it.each([['/connect/enroll_missing', '/connect/enroll_missing'], ['/review/review_missing/respond', '/review/review_missing'],
+    ['/account/agents/principal_missing/revoke', '/account/agents']])('unauthenticated POST %s returns to %s and allocates no session', async (path, page) => {
     const before = await allocatedBrowserState()
     const response = await fetch(`${PUBLIC_BASE}${path}`, { method: 'POST', redirect: 'manual',
       headers: { Origin: PUBLIC_BASE, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'csrf=invalid&action=confirm' })
-    expect(response.status).toBe(401)
+    expect([response.status, response.headers.get('Location')]).toEqual([303, page])
     expect(response.headers.has('Set-Cookie')).toBe(false)
     expect(await allocatedBrowserState()).toEqual(before)
   })

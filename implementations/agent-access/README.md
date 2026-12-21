@@ -4,7 +4,7 @@ This optional reference composes HITL v0.9 with Public Web identity and delegate
 
 ## Run locally
 
-Requirements: Node 24 LTS, pnpm 10, Docker Compose. Dependencies are pinned in the workspace lockfile. The realm/image and credentials below are strictly local fixtures; they are not production credentials.
+Requirements: Node 24 LTS or newer, pnpm 12, Docker Compose. Dependencies are pinned in the workspace lockfile. The realm/image and credentials below are strictly local fixtures; they are not production credentials.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -53,7 +53,9 @@ erDiagram
 
 The operation snapshot supplies the browser display, policy checks and final booking. `reviews` owns the decision; `bookings` plus the operation result owns execution. There is no second approval field or binding store. Browser capabilities only establish case access and still require the matching owner login; agent credentials do not authenticate a reviewer.
 
-The initial capability GET returns a token-free redirect with `Referrer-Policy: no-referrer`. OIDC state is opaque and bound to the browser session. Clean form pages use `same-origin` so native form submissions retain the exact Origin required by CSRF checks. Session cookies are HttpOnly/Lax for the cross-site OIDC callback; CSRF cookies are HttpOnly/Strict, case-bound server state is preserved across login, and decisions require authentication age at most 300 seconds.
+The initial capability GET returns a token-free redirect with `Referrer-Policy: no-referrer`. OIDC state is opaque and bound to the browser session. Clean form pages use `same-origin` so native form submissions retain the exact Origin required by CSRF checks. Session cookies are HttpOnly/Lax for the cross-site OIDC callback; CSRF cookies are HttpOnly/Strict, case-bound server state is preserved across login, and decisions require authentication age at most 300 seconds. A form submitted with an expired sign-in, or after another decision was recorded, returns to its page, which restarts the login or shows the recorded result.
+
+Unexpected errors answer 503 and are logged to standard error as one JSON line with error name, message, method and path, never with headers, query strings, tokens or cookies.
 
 The Keycloak fixture explicitly imports its official `basic` scope mappers for `sub` and `auth_time`; selecting only the custom profile/scopes would omit the required verified claims. All three clients disable the deprecated `fullScopeAllowed` default and use explicit scopes/mappers. The token has both the public resource audience and the confidential introspection-client audience. Global audience checks are enabled, and the agent remains a public client with no service secret.
 
@@ -70,6 +72,6 @@ pnpm eval:agent-access
 pnpm eval:browser
 ```
 
-Evals require the isolated PostgreSQL/Keycloak containers and installed Chromium (`pnpm --filter @hitl-protocol/agent-access-reference exec playwright install chromium`). Missing infrastructure is a failed eval, not a skip. Business records and idempotency mappings persist until the operator resets this demonstration database; only ephemeral security state is automatically pruned.
+Evals require the isolated PostgreSQL/Keycloak containers and installed Chromium (`pnpm --filter @hitl-protocol/agent-access-reference exec playwright install chromium`). Missing infrastructure is a failed eval, not a skip. Business records and idempotency mappings persist until the operator resets this demonstration database, because deleting a mapping would let a late retry of the same key create a second operation; only ephemeral security state is automatically pruned.
 
 Use TLS and replace all fixture secrets outside loopback development. Configure a single canonical public origin and trusted AS, preserve request targets across proxies and apply normal request protection before expensive verification. Public identity is not brand authenticity, user authentication, authorization or proof of humanity.

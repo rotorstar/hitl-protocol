@@ -36,6 +36,15 @@ describe('public read binding', () => {
     const verifier = new PublicWebVerifier({ resolve: async () => { throw new Error('DNS failure') } }, new TestProofStore(), () => now)
     expect(await verifier.verify(await ctx.signed())).toEqual({ status: 'unverified', reason: 'directory_unavailable' })
   })
+  it.each(['sig1="https://agent.example/path"', 'sig1="http://agent.example"', 'sig1="not a url"', 'sig1="https://agent.example";type=other'])(
+    'reports the permanent client error %s as invalid without a directory lookup', async (header) => {
+      const ctx = await setup()
+      const headers = new Headers((await ctx.signed()).headers)
+      headers.set('Signature-Agent', header)
+      expect(await ctx.verifier.verify(new Request('https://service.example/v1/catalog?sort=price', { headers })))
+        .toEqual({ status: 'invalid', reason: 'invalid_signature' })
+      expect(ctx.transport).not.toHaveBeenCalled()
+    })
   it('coalesces same-origin fetches and rejects oversized or private-key directories', async () => {
     const ctx = await setup()
     await Promise.all([ctx.resolver.resolve('https://agent.example'), ctx.resolver.resolve('https://agent.example')])
