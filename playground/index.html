@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HITL Protocol v0.9 — Interactive Playground</title>
 <meta name="description" content="Explore HITL v0.9 review types, lifecycle, transport, inline decisions and verification through interactive local examples.">
-<link rel="canonical" href="https://rotorstar.github.io/hitl-protocol/playground/index.html">
+<link rel="canonical" href="https://rotorstar.github.io/hitl-protocol/playground/">
 <link rel="icon" type="image/svg+xml" href="../assets/logo-mark.svg">
 <meta name="theme-color" content="#fafbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://rotorstar.github.io/hitl-protocol/playground/index.html">
+<meta property="og:url" content="https://rotorstar.github.io/hitl-protocol/playground/">
 <meta property="og:title" content="HITL Protocol v0.9 — Interactive Playground">
 <meta property="og:description" content="Explore HITL v0.9 review types, lifecycle, transport, inline decisions and verification through interactive local examples.">
 <meta property="og:image" content="https://rotorstar.github.io/hitl-protocol/assets/og-image.png">
@@ -704,9 +704,9 @@ const verifyDemo = () => `<div class="row" style="margin-top:12px"><button type=
 document.getElementById('anatomy-main').innerHTML = json('hitl-anatomy', {
   spec_version: HITL_VERSION,
   case_id: "review_abc123def456",
-  review_url: "https://service.example.com/review/abc123?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
-  poll_url: "https://api.service.example.com/v1/reviews/abc123/status",
-  events_url: "https://api.service.example.com/v1/reviews/abc123/events",
+  review_url: "https://service.example.com/review/review_abc123?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
+  poll_url: "https://api.service.example.com/v1/reviews/review_abc123/status",
+  events_url: "https://api.service.example.com/v1/reviews/review_abc123/events",
   callback_url: null,
   type: "selection",
   prompt: "Select which jobs to apply for",
@@ -733,9 +733,9 @@ function renderUC1() {
   const hitlObj = {
     spec_version: HITL_VERSION,
     case_id: "review_job_sel_7f3a9b",
-    review_url: "https://jobboard.example.com/review/job_sel_7f3a9b?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
-    poll_url: "https://api.jobboard.example.com/v1/reviews/job_sel_7f3a9b/status",
-    events_url: transport === 'sse' ? "https://api.jobboard.example.com/v1/reviews/job_sel_7f3a9b/events" : undefined,
+    review_url: "https://jobboard.example.com/review/review_job_sel_7f3a9b?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
+    poll_url: "https://api.jobboard.example.com/v1/reviews/review_job_sel_7f3a9b/status",
+    events_url: transport === 'sse' ? "https://api.jobboard.example.com/v1/reviews/review_job_sel_7f3a9b/events" : undefined,
     callback_url: callbackUrl,
     type: "selection",
     prompt: "5 matching Senior Dev positions found. Select which to apply for.",
@@ -817,8 +817,8 @@ function renderUC1() {
       json('uc1-confirm', { hitl: {
         spec_version: HITL_VERSION,
         case_id: "review_job_confirm_8d4e2c",
-        review_url: "https://jobboard.example.com/review/job_confirm_8d4e2c?token=illustrative_confirmation_token",
-        poll_url: "https://jobboard.example.com/api/reviews/job_confirm_8d4e2c/status",
+        review_url: "https://jobboard.example.com/review/review_job_confirm_8d4e2c?token=illustrative_confirmation_token",
+        poll_url: "https://jobboard.example.com/api/reviews/review_job_confirm_8d4e2c/status",
         created_at: "2026-02-20T10:13:00Z",
         expires_at: "2026-02-20T14:13:00Z",
         previous_case_id: "review_job_sel_7f3a9b",
@@ -849,8 +849,8 @@ function renderUC2() {
   const hitlObj = {
     spec_version: HITL_VERSION,
     case_id: "review_deploy_v210",
-    review_url: "https://ci.company.com/review/deploy_v210?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
-    poll_url: "https://ci.company.com/api/reviews/deploy_v210/status",
+    review_url: "https://ci.company.com/review/review_deploy_v210?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
+    poll_url: "https://ci.company.com/api/reviews/review_deploy_v210/status",
     type: "approval",
     prompt: "v2.1.0 ready for production. 47 tests passed, 0 failed. Approve?",
     timeout: "PT4H",
@@ -1163,8 +1163,8 @@ function renderUC5() {
   const hitlObj = {
     spec_version: HITL_VERSION,
     case_id: base.case_id,
-    review_url: 'https://service.example.com/review/input_q1w2e3r4?token=R5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9q',
-    poll_url: 'https://api.service.example.com/v1/reviews/input_q1w2e3r4/status',
+    review_url: 'https://service.example.com/review/review_input_q1w2e3r4?token=R5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9q',
+    poll_url: 'https://api.service.example.com/v1/reviews/review_input_q1w2e3r4/status',
     type: 'input',
     prompt: isMulti ? `Complete your onboarding in ${stepText}` : 'Please provide the requested information',
     timeout: isMulti ? '7d' : '72h',
@@ -1241,10 +1241,10 @@ function renderUC7() {
   const hitl = {
     spec_version: HITL_VERSION,
     case_id: 'review_confirm_s5t6u7v8',
-    review_url: 'https://mailcraft.example/review/confirm_s5t6u7v8?token=X2yZ4aB6cD8eF0gH2i...',
-    poll_url: 'https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/status',
-    submit_url: 'https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/submit',
-    submit_token: 'agt_X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX',
+    review_url: 'https://mailcraft.example/review/review_confirm_s5t6u7v8?token=X2yZ4aB6cD8eF0gH2i...',
+    poll_url: 'https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/status',
+    submit_url: 'https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/submit',
+    submit_token: 'Sb7X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX',
     type: 'confirmation',
     prompt: 'Send 3 application emails to TechFlow, Klarna, and Zalando?',
     inline_actions: ['confirm', 'cancel'],

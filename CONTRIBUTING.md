@@ -31,7 +31,7 @@ Thank you for your interest in contributing to the HITL Protocol specification. 
 
 ## Specification Change Process
 
-Changes to the normative specification follow this process:
+Changes to the normative specification follow this process. Before version 1.0, breaking changes are released as a new minor draft.
 
 ### Minor Changes (patch version)
 - Clarifications, typo fixes, better examples

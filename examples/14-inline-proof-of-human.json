@@ -18,10 +18,10 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_newsletter_c1d2e3f4",
-            "review_url": "https://mailer.example/review/newsletter_c1d2e3f4?token=Q1wE3rT5yU7iO9pA2sD4fG6hJ8kL0zX2cV4bN6m",
-            "poll_url": "https://api.mailer.example/v1/reviews/newsletter_c1d2e3f4/status",
-            "submit_url": "https://api.mailer.example/v1/reviews/newsletter_c1d2e3f4/submit",
-            "submit_token": "agt_S1dF3gH5jK7lZ9xC1vB3nM5qW7eR9tY1uI3oP5a",
+            "review_url": "https://mailer.example/review/review_newsletter_c1d2e3f4?token=Q1wE3rT5yU7iO9pA2sD4fG6hJ8kL0zX2cV4bN6m",
+            "poll_url": "https://api.mailer.example/v1/reviews/review_newsletter_c1d2e3f4/status",
+            "submit_url": "https://api.mailer.example/v1/reviews/review_newsletter_c1d2e3f4/submit",
+            "submit_token": "Sb7S1dF3gH5jK7lZ9xC1vB3nM5qW7eR9tY1uI3oP5a",
             "inline_actions": ["confirm", "cancel"],
             "verification_policy": {
               "mode": "required",
@@ -86,7 +86,7 @@
             {
               "label": "Review",
               "type": "url",
-              "url": "https://mailer.example/review/newsletter_c1d2e3f4?token=Q1wE3rT5yU7iO9pA2sD4fG6hJ8kL0zX2cV4bN6m"
+              "url": "https://mailer.example/review/review_newsletter_c1d2e3f4?token=Q1wE3rT5yU7iO9pA2sD4fG6hJ8kL0zX2cV4bN6m"
             }
           ]
         }
@@ -97,10 +97,10 @@
       "description": "Human taps Confirm. Agent submits the action with verification_evidence.",
       "request": {
         "method": "POST",
-        "url": "https://api.mailer.example/v1/reviews/newsletter_c1d2e3f4/submit",
+        "url": "https://api.mailer.example/v1/reviews/review_newsletter_c1d2e3f4/submit",
         "headers": {
           "Content-Type": "application/json",
-          "Authorization": "Bearer agt_S1dF3gH5jK7lZ9xC1vB3nM5qW7eR9tY1uI3oP5a"
+          "Authorization": "Bearer Sb7S1dF3gH5jK7lZ9xC1vB3nM5qW7eR9tY1uI3oP5a"
         },
         "body": {
           "action": "confirm",
@@ -145,7 +145,7 @@
       "description": "Poll response returns normalized submission_context and verification_result.",
       "request": {
         "method": "GET",
-        "url": "https://api.mailer.example/v1/reviews/newsletter_c1d2e3f4/status",
+        "url": "https://api.mailer.example/v1/reviews/review_newsletter_c1d2e3f4/status",
         "headers": {
           "Authorization": "Bearer sk_agent_mailer_c1d2e3f4"
         }

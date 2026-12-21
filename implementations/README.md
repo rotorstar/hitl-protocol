@@ -5,7 +5,7 @@
 | Service | Language | What it shows |
 |---|---|---|
 | [Reference service](reference-service/README.md) | Express, Hono, Next.js, FastAPI | All five review types with polling, events and buttons. Runs on your computer with example data. |
-| [MCP server](mcp-server/README.md) | Node.js | The same reviews, delivered through an MCP client |
+| [MCP server](mcp-server/README.md) | Node.js | A confirmation, delivered through an MCP client |
 | [Agent Access reference](agent-access/README.md) | TypeScript, PostgreSQL | A protected booking: verified agent, limited rights, review by the owner, explicit execution |
 
 All of them speak HITL v0.9. The reference service and the MCP server keep their cases in memory and do not know who opens a review link. The Agent Access reference stores everything in a database and lets the owner sign in.

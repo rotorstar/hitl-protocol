@@ -181,8 +181,8 @@ A service MUST NOT return HTTP 202 for:
   "hitl": {
     "spec_version": "0.9",
     "case_id": "review_abc123def456",
-    "review_url": "https://service.example.com/review/abc123def456?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
-    "poll_url": "https://api.service.example.com/v1/reviews/abc123def456/status",
+    "review_url": "https://service.example.com/review/review_abc123def456?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
+    "poll_url": "https://api.service.example.com/v1/reviews/review_abc123def456/status",
     "callback_url": null,
     "type": "selection",
     "prompt": "Select which jobs to apply for",
@@ -337,10 +337,10 @@ When a service supports inline submit, it includes three additional fields in th
   "hitl": {
     "spec_version": "0.9",
     "case_id": "review_confirm_s5t6u7v8",
-    "review_url": "https://mailcraft.example/review/confirm_s5t6u7v8?token=S6tU8v...",
-    "poll_url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/status",
-    "submit_url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/respond",
-    "submit_token": "agt_X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX",
+    "review_url": "https://mailcraft.example/review/review_confirm_s5t6u7v8?token=S6tU8v...",
+    "poll_url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/status",
+    "submit_url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/respond",
+    "submit_token": "Sb7X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX",
     "inline_actions": ["confirm", "cancel"],
     "type": "confirmation",
     "prompt": "Confirm sending 3 job application emails",
@@ -694,9 +694,9 @@ Indicates the human is actively interacting with the review page (e.g., filling 
   "case_id": "review_abc123def456",
   "completed_at": "2026-02-20T10:15:00Z",
   "result": {
-    "action": "approve",
+    "action": "select",
     "data": {
-      "selected_jobs": ["job-123", "job-456"],
+      "selected": ["job-123", "job-456"],
       "note": "Only remote positions"
     }
   },
@@ -925,9 +925,9 @@ X-HITL-Signature: sha256=<hmac_hex>
   "case_id": "review_abc123def456",
   "completed_at": "2026-02-20T10:15:00Z",
   "result": {
-    "action": "approve",
+    "action": "select",
     "data": {
-      "selected_jobs": ["job-123", "job-456"],
+      "selected": ["job-123", "job-456"],
       "note": "Only remote positions"
     }
   }
@@ -1619,7 +1619,7 @@ A service implementing both A2A and HITL can use A2A's `input-required` state to
   "task_id": "task_123",
   "state": "input-required",
   "hitl": {
-    "review_url": "https://service.example.com/review/abc123",
+    "review_url": "https://service.example.com/review/review_abc123",
     "...": "..."
   }
 }
@@ -1721,8 +1721,8 @@ Content-Type: application/json
   "hitl": {
     "spec_version": "0.9",
     "case_id": "review_job_sel_7f3a9b",
-    "review_url": "https://jobboard.example.com/review/job_sel_7f3a9b?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
-    "poll_url": "https://api.jobboard.example.com/v1/reviews/job_sel_7f3a9b/status",
+    "review_url": "https://jobboard.example.com/review/review_job_sel_7f3a9b?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
+    "poll_url": "https://api.jobboard.example.com/v1/reviews/review_job_sel_7f3a9b/status",
     "type": "selection",
     "prompt": "5 matching Senior Dev positions found. Select which to apply for.",
     "timeout": "24h",
@@ -1742,7 +1742,7 @@ Content-Type: application/json
 The agent sends a message via Telegram:
 
 > I found 5 matching Senior Dev positions in Berlin. Please select which ones you'd like to apply for:
-> https://jobboard.example.com/review/job_sel_7f3a9b?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...
+> https://jobboard.example.com/review/review_job_sel_7f3a9b?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...
 
 #### Step 4: User opens URL, selects jobs
 
@@ -1751,7 +1751,7 @@ The user opens the link on their phone. The review page shows 5 job cards with c
 #### Step 5: Agent polls and gets result
 
 ```
-GET https://api.jobboard.example.com/v1/reviews/job_sel_7f3a9b/status
+GET https://api.jobboard.example.com/v1/reviews/review_job_sel_7f3a9b/status
 Authorization: Bearer <agent_token>
 ```
 
@@ -1789,8 +1789,8 @@ The agent now prepares applications for the two selected positions, potentially 
   "hitl": {
     "spec_version": "0.9",
     "case_id": "review_deploy_v210",
-    "review_url": "https://ci.company.example.com/review/deploy_v210?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
-    "poll_url": "https://ci.company.example.com/api/reviews/deploy_v210/status",
+    "review_url": "https://ci.company.example.com/review/review_deploy_v210?token=K7xR2mN4pQ8sT1vW3xY5zA9bC...",
+    "poll_url": "https://ci.company.example.com/api/reviews/review_deploy_v210/status",
     "type": "approval",
     "prompt": "v2.1.0 ready for production. 47 tests passed, 0 failed. Approve?",
     "timeout": "4h",
@@ -1846,7 +1846,7 @@ The review page shows:
     "case_id": "review_post_draft1",
     "type": "approval",
     "prompt": "Blog post draft ready: 'Scaling Microservices in 2026'. Please review.",
-    "review_url": "https://cms.example.com/review/post_draft1?token=K7xR2mN4pQ8sT1vW3xY5zA9bC..."
+    "review_url": "https://cms.example.com/review/review_post_draft1?token=K7xR2mN4pQ8sT1vW3xY5zA9bC..."
   }
 }
 ```
@@ -1880,7 +1880,7 @@ The agent revises the draft and triggers a new review case. Note `previous_case_
     "previous_case_id": "review_post_draft1",
     "type": "approval",
     "prompt": "Revised blog post ready. Title updated, conclusion rewritten.",
-    "review_url": "https://cms.example.com/review/post_draft2?token=K7xR2mN4pQ8sT1vW3xY5zA9bC..."
+    "review_url": "https://cms.example.com/review/review_post_draft2?token=K7xR2mN4pQ8sT1vW3xY5zA9bC..."
   }
 }
 ```

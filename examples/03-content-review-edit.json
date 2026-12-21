@@ -41,8 +41,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_content_r1_x8y9z0",
-            "review_url": "https://contentreview.example/review/content_r1_x8y9z0?token=P3qR5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7o",
-            "poll_url": "https://api.contentreview.example/v1/reviews/content_r1_x8y9z0/status",
+            "review_url": "https://contentreview.example/review/review_content_r1_x8y9z0?token=P3qR5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7o",
+            "poll_url": "https://api.contentreview.example/v1/reviews/review_content_r1_x8y9z0/status",
             "callback_url": null,
             "type": "approval",
             "prompt": "Review cover letter draft for Klarna Senior Frontend Engineer application",
@@ -70,7 +70,7 @@
       "description": "Round 1: Agent polls and receives 'completed' — human requested edits with specific feedback",
       "request": {
         "method": "GET",
-        "url": "https://api.contentreview.example/v1/reviews/content_r1_x8y9z0/status",
+        "url": "https://api.contentreview.example/v1/reviews/review_content_r1_x8y9z0/status",
         "headers": {
           "Authorization": "Bearer sk_agent_content_x8y9z0a1b2c3"
         }
@@ -157,8 +157,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_content_r2_a1b2c3",
-            "review_url": "https://contentreview.example/review/content_r2_a1b2c3?token=Q4rS6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ",
-            "poll_url": "https://api.contentreview.example/v1/reviews/content_r2_a1b2c3/status",
+            "review_url": "https://contentreview.example/review/review_content_r2_a1b2c3?token=Q4rS6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ",
+            "poll_url": "https://api.contentreview.example/v1/reviews/review_content_r2_a1b2c3/status",
             "callback_url": null,
             "type": "approval",
             "prompt": "Review revised cover letter (round 2) for Klarna application",
@@ -193,7 +193,7 @@
       "description": "Round 2: Agent polls and receives 'completed' — human approves the revised cover letter",
       "request": {
         "method": "GET",
-        "url": "https://api.contentreview.example/v1/reviews/content_r2_a1b2c3/status",
+        "url": "https://api.contentreview.example/v1/reviews/review_content_r2_a1b2c3/status",
         "headers": {
           "Authorization": "Bearer sk_agent_content_x8y9z0a1b2c3"
         }

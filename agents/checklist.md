@@ -7,9 +7,9 @@ Check these points before your agent handles reviews for real people. The [guide
 - [ ] Recognizes a review by status 202 **and** a `hitl` object
 - [ ] Stops at an unknown `spec_version` and says so
 - [ ] Shows the question, the service that asks, the deadline and the link
-- [ ] Never opens, fills in or answers the review page itself
+- [ ] Never fills in or answers the review page itself
 - [ ] Polls with its own credential, respects `Retry-After` and uses `ETag`
-- [ ] Sends its credential only to hosts of the service it called
+- [ ] Sends its credential and `submit_token` only to the origin of the service it called
 - [ ] Compares the `case_id` of each answer
 - [ ] Treats `expired` and `cancelled` as "no decision", whatever `default_action` says
 - [ ] Reports a recorded decision, and an execution only after the service confirms it
@@ -18,7 +18,7 @@ Check these points before your agent handles reviews for real people. The [guide
 
 ## With buttons
 
-- [ ] Shows only actions from `inline_actions`, and always the review link next to them
+- [ ] Shows only actions from `inline_actions`, if the service lists them, and always the review link next to them
 - [ ] Checks `verification_policy` before it offers buttons
 - [ ] Verifies the platform callback, the person, the case and the deadline
 - [ ] Keeps `submit_token` out of button data, messages and logs

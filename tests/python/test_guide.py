@@ -52,8 +52,13 @@ def test_waits_for_the_decision(guide, client):
     assert hitl["review_url"] in shown[0]
 
 
-def test_refuses_unknown_versions_and_foreign_hosts(guide, client):
-    for change in ({"spec_version": "1.0"}, {"poll_url": "https://attacker.example/status"}):
+def test_refuses_unknown_versions_and_unsafe_links(guide, client):
+    for change in (
+        {"spec_version": "1.0"},
+        {"poll_url": "https://attacker.example/status"},
+        {"poll_url": "http://localhost:9/status"},
+        {"review_url": "http://jobs.example/review"},
+    ):
         response = client.post("/api/demo?type=confirmation")
         body = response.json()
         body["hitl"].update(change)
@@ -64,4 +69,5 @@ def test_refuses_unknown_versions_and_foreign_hosts(guide, client):
 
 def test_returns_ordinary_answers(guide, client):
     response = client.get("/.well-known/hitl.json")
-    assert "hitl_protocol" in guide["handle"](client, response, pytest.fail)
+    assert guide["handle"](client, response, pytest.fail) is None
+    assert guide["handle"](client, httpx.Response(202), pytest.fail) is None

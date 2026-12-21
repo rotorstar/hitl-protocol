@@ -12,21 +12,30 @@ import time
 import httpx
 
 
-def handle(client: httpx.Client, response: httpx.Response, show) -> dict:
-    """Return the normal result, or the closed review if a person had to decide.
+def handle(client: httpx.Client, response: httpx.Response, show) -> dict | None:
+    """Return the closed review, or None if the response is not a review.
 
     `client` sends the agent's credential. `show` delivers a text to the person.
     """
-    body = response.json()
-    hitl = body.get("hitl") if response.status_code == 202 else None
+    if response.status_code != 202 or "json" not in response.headers.get("Content-Type", ""):
+        return None
+    hitl = response.json().get("hitl")
     if hitl is None:
-        return body
+        return None
     if hitl["spec_version"] != "0.9":
         raise ValueError(f"Unsupported HITL version {hitl['spec_version']}")
-    if httpx.URL(hitl["poll_url"]).host != response.url.host:
-        raise ValueError("poll_url belongs to another host; do not send the credential there")
+    if origin(hitl["poll_url"]) != origin(response.url):
+        raise ValueError("poll_url belongs to another origin; do not send the credential there")
+    scheme, host, _ = origin(hitl["review_url"])
+    if scheme != "https" and host not in ("localhost", "127.0.0.1"):
+        raise ValueError("review_url is not secure; do not show it")
     show(f"{response.url.host} asks: {hitl['prompt']}\n{hitl['review_url']}")
     return wait_for_decision(client, hitl)
+
+
+def origin(url) -> tuple:
+    url = httpx.URL(url)
+    return url.scheme, url.host, url.port
 
 
 def wait_for_decision(client: httpx.Client, hitl: dict, max_wait: float = 24 * 3600) -> dict:
@@ -48,16 +57,18 @@ def wait_for_decision(client: httpx.Client, hitl: dict, max_wait: float = 24 * 3
     raise TimeoutError("Stopped waiting. The review may still be open.")
 ```
 
-If a service uses a second host for its API, add that host to a fixed list in your configuration instead of removing the check.
+The same check applies to `events_url` and `submit_url` before you send a credential or `submit_token` there. If a service uses a second host for its API, add that origin to a fixed list in your configuration instead of removing the check.
 
-After `handle` returns a case, look at `status` first:
+Look at `status` before you use the result:
 
 ```python
 case = handle(client, response, show)
-if case.get("status") == "completed":
+if case is None:
+    use(response)  # an ordinary answer
+elif case["status"] == "completed":
     action, data = case["result"]["action"], case["result"].get("data", {})
-elif case.get("status") == "expired":
-    show("The deadline passed. No decision was made.")
+else:
+    show("No decision was made.")  # expired or cancelled
 ```
 
 ## How to deliver the link
@@ -82,7 +93,7 @@ Say who asks and until when. Useful texts:
 
 ## Buttons in the chat
 
-A service allows buttons by sending `submit_url`, `submit_token` and `inline_actions`. Use them for `confirmation`, `escalation` and for `approval` without `edit`. `selection` and `input` need the page.
+A service allows buttons by sending `submit_url` and `submit_token`. `inline_actions` lists the allowed actions; if it is missing, all simple actions of the type are allowed. Use buttons for `confirmation`, `escalation` and for `approval` without `edit`. `selection` and `input` need the page.
 
 ```mermaid
 sequenceDiagram
@@ -135,7 +146,7 @@ Limits per platform are in [section 7.7 of the specification](../../spec/v0.9/hi
 
 Polling always works. Two options save time; both only tell you that it is worth polling now.
 
-**Events.** If `events_url` is present, open it with your credential. The events are `review.opened`, `review.in_progress`, `review.reminder`, `review.completed`, `review.expired` and `review.cancelled`. If the connection breaks, go back to polling.
+**Events.** If `events_url` is present, open it with your credential after the same check of its origin. The events are `review.opened`, `review.in_progress`, `review.reminder`, `review.completed`, `review.expired` and `review.cancelled`. If the connection breaks, go back to polling.
 
 **Callback.** Send `hitl_callback_url` in your first request. Check `X-HITL-Signature`, an HMAC-SHA256 of the exact body, in constant time. Then poll the address you stored. Never take an address from the callback.
 

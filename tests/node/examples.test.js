@@ -75,7 +75,7 @@ describe('client of docs/sdk-guide.md', () => {
   afterAll(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
   beforeEach(() => { answers.length = requests.length = 0; });
 
-  const review = (changes = {}) => [202, {}, { hitl: { spec_version: '0.9', case_id: 'review_1', prompt: 'Send?', review_url: `${base}/review/1`, poll_url: `${base}/status`, ...changes } }];
+  const review = (changes = {}) => [202, { 'content-type': 'application/json' }, { hitl: { spec_version: '0.9', case_id: 'review_1', prompt: 'Send?', review_url: `${base}/review/1`, poll_url: `${base}/status`, ...changes } }];
   const headers = { authorization: 'Bearer agent' };
 
   it('shows the link, polls with ETag and returns the closed case', async () => {
@@ -90,15 +90,15 @@ describe('client of docs/sdk-guide.md', () => {
   });
 
   it('ignores other answers', async () => {
-    answers.push([200, {}, {}], [202, {}, { job: 1 }]);
+    answers.push([200, {}, {}], [202, { 'content-type': 'application/json' }, { job: 1 }], [202, {}]);
     const show = () => { throw new Error('nothing to show'); };
-    expect(await handleReview(await fetch(base), { headers, show })).toBeNull();
-    expect(await handleReview(await fetch(base), { headers, show })).toBeNull();
+    for (let i = 0; i < 3; i++) expect(await handleReview(await fetch(base), { headers, show })).toBeNull();
   });
 
   it.each([
     ['an unknown version', { spec_version: '1.0' }, /version/],
-    ['a foreign poll address', { poll_url: 'https://attacker.example/status' }, /another host/],
+    ['a foreign poll address', { poll_url: 'https://attacker.example/status' }, /another origin/],
+    ['an insecure review link', { review_url: 'http://jobs.example/review/1' }, /not secure/],
   ])('refuses %s before it shows anything', async (_name, changes, message) => {
     answers.push(review(changes));
     const show = () => { throw new Error('shown'); };

@@ -67,7 +67,8 @@ import { Hono } from 'hono'
 
 const service = createReviewService({
   name: 'Jobs Example',
-  baseUrl: 'https://jobs.example',
+  // the public address: HTTPS, except on your own computer
+  baseUrl: process.env.BASE_URL ?? 'http://localhost:3000',
   // a copy of templates/review.html
   reviewPage: readFileSync('review.html', 'utf8'),
   // your code: returns the ID of the agent, or null
@@ -89,7 +90,7 @@ app.post('/api/applications', async (context) => {
     context: { items: jobs },
   })
 
-  continueAfter(reviewCase.case_id, agent).catch(reportError)
+  continueAfter(reviewCase.case_id, agent).catch(console.error)
   return acceptedResponse(hitl)
 })
 

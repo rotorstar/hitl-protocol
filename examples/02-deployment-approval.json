@@ -49,8 +49,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_deploy_f7e8d9c0b1",
-            "review_url": "https://deploypipe.example/review/deploy_f7e8d9c0b1?token=M9nP2qR4sT6uV8wX0yZ1aB3cD5eF7gH9iJ1kL3m",
-            "poll_url": "https://api.deploypipe.example/v1/reviews/deploy_f7e8d9c0b1/status",
+            "review_url": "https://deploypipe.example/review/review_deploy_f7e8d9c0b1?token=M9nP2qR4sT6uV8wX0yZ1aB3cD5eF7gH9iJ1kL3m",
+            "poll_url": "https://api.deploypipe.example/v1/reviews/review_deploy_f7e8d9c0b1/status",
             "callback_url": null,
             "type": "approval",
             "prompt": "Approve deployment of acme-web v2.1.0 to production",
@@ -98,7 +98,7 @@
       "description": "Agent forwards the approval URL to the human via Slack",
       "agent_action": {
         "channel": "slack",
-        "message": "Deployment approval required: acme-web v2.1.0 -> production\n\nAll tests passing (847 unit, 156 integration, 89 e2e). Staging healthy for 2.5h. Risk: medium (DB migration + new Stripe SDK).\n\nReview and approve: https://deploypipe.example/review/deploy_f7e8d9c0b1?token=M9nP2qR4sT6uV8wX0yZ1aB3cD5eF7gH9iJ1kL3m"
+        "message": "Deployment approval required: acme-web v2.1.0 -> production\n\nAll tests passing (847 unit, 156 integration, 89 e2e). Staging healthy for 2.5h. Risk: medium (DB migration + new Stripe SDK).\n\nReview and approve: https://deploypipe.example/review/review_deploy_f7e8d9c0b1?token=M9nP2qR4sT6uV8wX0yZ1aB3cD5eF7gH9iJ1kL3m"
       }
     },
     {
@@ -106,7 +106,7 @@
       "description": "Agent polls and receives 'completed' — human approved with feedback. Response includes a CHEQ-style cryptographic signature.",
       "request": {
         "method": "GET",
-        "url": "https://api.deploypipe.example/v1/reviews/deploy_f7e8d9c0b1/status",
+        "url": "https://api.deploypipe.example/v1/reviews/review_deploy_f7e8d9c0b1/status",
         "headers": {
           "Authorization": "Bearer sk_agent_deploy_f7e8d9c0b1a2"
         }

@@ -40,13 +40,14 @@ function checkLink(source, base, link) {
 
 for (const [file, html] of pages) {
   const markup = html.replace(/<(script|style|pre|code)\b[\s\S]*?<\/\1>/g, '')
-  for (const [, link] of markup.matchAll(/\s(?:href|src)="([^"]+)"/g)) checkLink(file, SITE + file, link)
+  for (const [, link] of markup.matchAll(/\s(?:href|src|srcset)="([^"]+)"/g)) checkLink(file, SITE + file, link)
 }
 for (const [, link] of readFileSync(join(root, 'llms.txt'), 'utf8').matchAll(/\]\(([^)]+)\)/g)) checkLink('llms.txt', SITE, link)
 
 const descriptions = new Map()
-const listed = [...readFileSync(join(root, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => fileFor(url.slice(SITE.length)) || 'index.html')
-for (const file of listed) {
+const listed = [...readFileSync(join(root, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url)
+for (const url of listed) {
+  const file = fileFor(url.slice(SITE.length)) || 'index.html'
   const html = pages.get(file)
   if (!html) { problems.push(`sitemap.xml: ${file} does not exist`); continue }
   const description = text(html, /<meta name="description" content="([^"]*)"/)
@@ -54,7 +55,7 @@ for (const file of listed) {
   if (!description) problems.push(`${file}: no description`)
   else if (descriptions.has(description)) problems.push(`${file}: same description as ${descriptions.get(description)}`)
   descriptions.set(description, file)
-  if (!/<link rel="canonical"/.test(html)) problems.push(`${file}: no canonical address`)
+  if (text(html, /<link rel="canonical" href="([^"]*)"/) !== url) problems.push(`${file}: the canonical address is not ${url}`)
   if (/<meta name="robots" content="noindex"/.test(html)) problems.push(`${file}: in the sitemap, but not for search engines`)
   const headings = html.replace(/<script[\s\S]*?<\/script>/g, '').match(/<h1[\s>]/g)?.length ?? 0
   if (headings !== 1) problems.push(`${file}: ${headings} main headings instead of one`)

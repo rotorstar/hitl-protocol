@@ -44,11 +44,13 @@ interface Options {
 
 /** Returns null if the response is not a review, otherwise the closed case. */
 export async function handleReview(response: Response, { headers, show, signal }: Options): Promise<ClosedCase | null> {
-  if (response.status !== 202) return null
+  if (response.status !== 202 || !response.headers.get('Content-Type')?.includes('json')) return null
   const { hitl } = await response.clone().json()
   if (!hitl) return null
   if (hitl.spec_version !== '0.9') throw new Error(`Unsupported HITL version ${hitl.spec_version}`)
-  if (new URL(hitl.poll_url).host !== new URL(response.url).host) throw new Error('poll_url belongs to another host')
+  if (new URL(hitl.poll_url).origin !== new URL(response.url).origin) throw new Error('poll_url belongs to another origin')
+  const { protocol, hostname } = new URL(hitl.review_url)
+  if (protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(hostname)) throw new Error('review_url is not secure')
 
   await show(hitl.prompt, hitl.review_url)
 

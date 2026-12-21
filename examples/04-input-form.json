@@ -48,8 +48,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_input_q1w2e3r4",
-            "review_url": "https://applybot.example/review/input_q1w2e3r4?token=R5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9q",
-            "poll_url": "https://api.applybot.example/v1/reviews/input_q1w2e3r4/status",
+            "review_url": "https://applybot.example/review/review_input_q1w2e3r4?token=R5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9q",
+            "poll_url": "https://api.applybot.example/v1/reviews/review_input_q1w2e3r4/status",
             "callback_url": null,
             "type": "input",
             "prompt": "Please provide salary expectations, start date, and work authorization details for your Klarna application",
@@ -145,7 +145,7 @@
       "description": "Agent forwards the form URL to the human",
       "agent_action": {
         "channel": "telegram",
-        "message": "Your application for Staff Frontend Developer at Klarna needs a few more details: salary expectations, start date, and work authorization.\n\nPlease fill out the form: https://applybot.example/review/input_q1w2e3r4?token=R5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9q\n\nThe salary range listed is 95,000 - 120,000 EUR."
+        "message": "Your application for Staff Frontend Developer at Klarna needs a few more details: salary expectations, start date, and work authorization.\n\nPlease fill out the form: https://applybot.example/review/review_input_q1w2e3r4?token=R5sT7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9q\n\nThe salary range listed is 95,000 - 120,000 EUR."
       }
     },
     {
@@ -153,7 +153,7 @@
       "description": "Agent polls and receives 'completed' — human submitted all required fields",
       "request": {
         "method": "GET",
-        "url": "https://api.applybot.example/v1/reviews/input_q1w2e3r4/status",
+        "url": "https://api.applybot.example/v1/reviews/review_input_q1w2e3r4/status",
         "headers": {
           "Authorization": "Bearer sk_agent_apply_q1w2e3r4s5t6"
         }

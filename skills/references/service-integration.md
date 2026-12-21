@@ -97,7 +97,8 @@ From a chat button, relayed by the agent with `Authorization: Bearer {submit_tok
 | Status | `error` | When |
 |---|---|---|
 | 400 | for example `invalid_input` | Body, action or a field is not valid. `message` says what. |
-| 401 | `invalid_token` | Token or cookie missing or wrong |
+| 401 | `invalid_token`, `session_required`, `unauthorized` | Token, cookie or credential missing or wrong |
+| 403 | `cross_site_request` | The decision does not come from the review page |
 | 403 | `action_not_inline`, `verification_required`, `verification_failed` | A button is not enough. Include `case_id`. |
 | 404 | `not_found` | No such case for this caller |
 | 409 | `duplicate_submission` | Somebody has already decided |

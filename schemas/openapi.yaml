@@ -364,7 +364,7 @@ components:
             error: verification_required
             message: "Inline submit requires proof_of_human. Use the original hitl.review_url."
             case_id: review_abc123
-            review_url: "https://service.example/review/abc123"
+            review_url: "https://service.example/review/review_abc123"
 
 # ============================================================
 # Paths
@@ -437,8 +437,8 @@ paths:
                     hitl:
                       spec_version: "0.9"
                       case_id: review_abc123
-                      review_url: "https://service.example/review/abc123?token=K7xR2mN4pQ8sT1vW3xY5zA9bC6dE8fG0hI2jK4lM6nO"
-                      poll_url: "https://api.service.example/v1/reviews/abc123/status"
+                      review_url: "https://service.example/review/review_abc123?token=K7xR2mN4pQ8sT1vW3xY5zA9bC6dE8fG0hI2jK4lM6nO"
+                      poll_url: "https://api.service.example/v1/reviews/review_abc123/status"
                       type: selection
                       prompt: "Select which jobs to apply for"
                       timeout: "24h"
@@ -453,8 +453,8 @@ paths:
                     hitl:
                       spec_version: "0.9"
                       case_id: review_deploy_789
-                      review_url: "https://service.example/review/deploy_789?token=X9yZ1aB3cD5eF7gH9iJ1kL3mN5oP7qR9sT1uV3wX5yZ"
-                      poll_url: "https://api.service.example/v1/reviews/deploy_789/status"
+                      review_url: "https://service.example/review/review_deploy_789?token=X9yZ1aB3cD5eF7gH9iJ1kL3mN5oP7qR9sT1uV3wX5yZ"
+                      poll_url: "https://api.service.example/v1/reviews/review_deploy_789/status"
                       type: approval
                       prompt: "Approve production deployment of v2.4.0"
                       timeout: "4h"

@@ -41,8 +41,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_escalate_h2i3j4k5",
-            "review_url": "https://deploypipe.example/review/escalate_h2i3j4k5?token=T7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9qR1s",
-            "poll_url": "https://api.deploypipe.example/v1/reviews/escalate_h2i3j4k5/status",
+            "review_url": "https://deploypipe.example/review/review_escalate_h2i3j4k5?token=T7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9qR1s",
+            "poll_url": "https://api.deploypipe.example/v1/reviews/review_escalate_h2i3j4k5/status",
             "callback_url": null,
             "type": "escalation",
             "prompt": "Deployment failed: acme-web v2.1.0 rolling update stalled at 60%. Choose: retry, skip, or abort.",
@@ -92,7 +92,7 @@
       "agent_action": {
         "channel": "slack",
         "priority": "urgent",
-        "message": "DEPLOYMENT FAILED: acme-web v2.1.0\n\nRolling update stalled at 60% — 8 new pods failed readiness probes (likely slow DB migration).\nAutomatic rollback to v2.0.3 completed. Production is stable.\n\nPlease decide: retry with different strategy, or abort release.\nReview: https://deploypipe.example/review/escalate_h2i3j4k5?token=T7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9qR1s\n\nExpires in 1 hour. Default action if no response: abort."
+        "message": "DEPLOYMENT FAILED: acme-web v2.1.0\n\nRolling update stalled at 60% — 8 new pods failed readiness probes (likely slow DB migration).\nAutomatic rollback to v2.0.3 completed. Production is stable.\n\nPlease decide: retry with different strategy, or abort release.\nReview: https://deploypipe.example/review/review_escalate_h2i3j4k5?token=T7uV9wX1yZ3aB5cD7eF9gH1iJ3kL5mN7oP9qR1s\n\nExpires in 1 hour. Default action if no response: abort."
       }
     },
     {
@@ -100,7 +100,7 @@
       "description": "Agent polls and receives 'completed' — human chose to retry with modified deployment parameters",
       "request": {
         "method": "GET",
-        "url": "https://api.deploypipe.example/v1/reviews/escalate_h2i3j4k5/status",
+        "url": "https://api.deploypipe.example/v1/reviews/review_escalate_h2i3j4k5/status",
         "headers": {
           "Authorization": "Bearer sk_agent_deploy_h2i3j4k5l6m7"
         }

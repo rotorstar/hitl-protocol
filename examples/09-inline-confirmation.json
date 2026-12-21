@@ -54,10 +54,10 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_confirm_s5t6u7v8",
-            "review_url": "https://mailcraft.example/review/confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS",
-            "poll_url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/status",
-            "submit_url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/submit",
-            "submit_token": "agt_X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX",
+            "review_url": "https://mailcraft.example/review/review_confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS",
+            "poll_url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/status",
+            "submit_url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/submit",
+            "submit_token": "Sb7X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX",
             "inline_actions": ["confirm", "cancel"],
             "callback_url": null,
             "type": "confirmation",
@@ -113,7 +113,7 @@
             {
               "label": "View Details",
               "type": "url",
-              "url": "https://mailcraft.example/review/confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS"
+              "url": "https://mailcraft.example/review/review_confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS"
             }
           ]
         }
@@ -124,10 +124,10 @@
       "description": "Human taps 'Confirm' button directly in the chat. The messaging platform sends a callback to the agent. The agent looks up the case mapping and POSTs to submit_url.",
       "request": {
         "method": "POST",
-        "url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/submit",
+        "url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/submit",
         "headers": {
           "Content-Type": "application/json",
-          "Authorization": "Bearer agt_X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX"
+          "Authorization": "Bearer Sb7X2yZ4aB6cD8eF0gH2iJ4kL6mN8oP0qR2sT4uV6wX"
         },
         "body": {
           "action": "confirm",

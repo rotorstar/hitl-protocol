@@ -40,8 +40,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_onboard_v8w9x0y1",
-            "review_url": "https://freelancehub.example/review/onboard_v8w9x0y1?token=A2bC4dE6fG8hI0jK2lM4nO6pQ8rS0tU2vW4xY6z",
-            "poll_url": "https://api.freelancehub.example/v1/reviews/onboard_v8w9x0y1/status",
+            "review_url": "https://freelancehub.example/review/review_onboard_v8w9x0y1?token=A2bC4dE6fG8hI0jK2lM4nO6pQ8rS0tU2vW4xY6z",
+            "poll_url": "https://api.freelancehub.example/v1/reviews/review_onboard_v8w9x0y1/status",
             "callback_url": null,
             "type": "input",
             "prompt": "Complete your contractor onboarding — 3 short steps (personal info, work preferences, review)",
@@ -203,7 +203,7 @@
       "description": "Agent forwards the wizard URL to the human via Telegram",
       "agent_action": {
         "channel": "telegram",
-        "message": "Your contractor onboarding for FreelanceHub is ready — just 3 quick steps:\n\n1. Personal info\n2. Work preferences\n3. Review & submit\n\nComplete it here: https://freelancehub.example/review/onboard_v8w9x0y1?token=A2bC4dE6fG8hI0jK2lM4nO6pQ8rS0tU2vW4xY6z\n\nYou can save progress and resume anytime within 7 days."
+        "message": "Your contractor onboarding for FreelanceHub is ready — just 3 quick steps:\n\n1. Personal info\n2. Work preferences\n3. Review & submit\n\nComplete it here: https://freelancehub.example/review/review_onboard_v8w9x0y1?token=A2bC4dE6fG8hI0jK2lM4nO6pQ8rS0tU2vW4xY6z\n\nYou can save progress and resume anytime within 7 days."
       }
     },
     {
@@ -211,7 +211,7 @@
       "description": "Agent polls and receives 'in_progress' with step progress — human is on step 2 of 3",
       "request": {
         "method": "GET",
-        "url": "https://api.freelancehub.example/v1/reviews/onboard_v8w9x0y1/status",
+        "url": "https://api.freelancehub.example/v1/reviews/review_onboard_v8w9x0y1/status",
         "headers": {
           "Authorization": "Bearer sk_agent_onboard_m3n4o5p6"
         }
@@ -241,7 +241,7 @@
       "description": "Agent polls again and receives 'completed' — human submitted all steps. Conditional field hourly_rate was excluded (fulltime selected).",
       "request": {
         "method": "GET",
-        "url": "https://api.freelancehub.example/v1/reviews/onboard_v8w9x0y1/status",
+        "url": "https://api.freelancehub.example/v1/reviews/review_onboard_v8w9x0y1/status",
         "headers": {
           "Authorization": "Bearer sk_agent_onboard_m3n4o5p6"
         }

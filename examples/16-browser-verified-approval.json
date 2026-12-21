@@ -18,8 +18,8 @@
           "hitl": {
             "spec_version": "0.9",
             "case_id": "review_wire_a9b8c7d6",
-            "review_url": "https://bank.example/review/wire_a9b8c7d6?token=Z1xC3vB5nM7qW9eR1tY3uI5oP7aS9dF1gH3jK5l",
-            "poll_url": "https://api.bank.example/v1/reviews/wire_a9b8c7d6/status",
+            "review_url": "https://bank.example/review/review_wire_a9b8c7d6?token=Z1xC3vB5nM7qW9eR1tY3uI5oP7aS9dF1gH3jK5l",
+            "poll_url": "https://api.bank.example/v1/reviews/review_wire_a9b8c7d6/status",
             "verification_policy": {
               "mode": "required",
               "required_for": ["browser_submit"],
@@ -70,7 +70,7 @@
       "description": "Agent forwards only the browser review URL because the high-stakes flow is service-hosted and submit_url is absent.",
       "agent_action": {
         "channel": "telegram",
-        "message": "Approval required for the 48,000 EUR transfer: https://bank.example/review/wire_a9b8c7d6?token=Z1xC3vB5nM7qW9eR1tY3uI5oP7aS9dF1gH3jK5l"
+        "message": "Approval required for the 48,000 EUR transfer: https://bank.example/review/review_wire_a9b8c7d6?token=Z1xC3vB5nM7qW9eR1tY3uI5oP7aS9dF1gH3jK5l"
       }
     },
     {
@@ -78,7 +78,7 @@
       "description": "Poll response shows the completed approval, browser_submit mode, and normalized verification outcome.",
       "request": {
         "method": "GET",
-        "url": "https://api.bank.example/v1/reviews/wire_a9b8c7d6/status",
+        "url": "https://api.bank.example/v1/reviews/review_wire_a9b8c7d6/status",
         "headers": {
           "Authorization": "Bearer sk_agent_bank_a9b8c7d6"
         }
