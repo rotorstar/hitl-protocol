@@ -150,7 +150,8 @@ export class Store implements PersistentProofStore {
       else{
         const offer=await first(db,OfferSchema,'SELECT * FROM offers WHERE id=$1',[input.offer_id]);if(!offer)throw new DomainError(404,'not_found')
         if(offer.version!==input.offer_version)throw new DomainError(409,'version_conflict')
-        const snapshot=OfferSnapshotSchema.parse({offer_id:offer.id,offer_version:offer.version,title:offer.title,unit_price_cents:offer.unit_price_cents,fee_cents:offer.fee_cents,quantity:input.quantity,total_cents:offer.unit_price_cents*input.quantity+offer.fee_cents,currency:offer.currency,refundable:offer.refundable,terms:offer.terms,policy_version:this.config.POLICY_VERSION,grant_version:grant.version})
+        const total=offer.unit_price_cents*input.quantity+offer.fee_cents;if(!Number.isSafeInteger(total))throw new DomainError(400,'invalid_request')
+        const snapshot=OfferSnapshotSchema.parse({offer_id:offer.id,offer_version:offer.version,title:offer.title,unit_price_cents:offer.unit_price_cents,fee_cents:offer.fee_cents,quantity:input.quantity,total_cents:total,currency:offer.currency,refundable:offer.refundable,terms:offer.terms,policy_version:this.config.POLICY_VERSION,grant_version:grant.version})
         const policy=evaluatePolicy(snapshot,{max_total_cents:grant.max_total_cents})
         if(policy==='deny')throw new DomainError(403,'limit_exceeded')
         const active=await first(db,CountSchema,"SELECT count(*) AS count FROM operations WHERE principal_id=$1 AND status IN ('awaiting_approval','ready') AND expires_at>clock_timestamp()",[principal.id])

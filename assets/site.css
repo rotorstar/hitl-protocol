@@ -1,0 +1,115 @@
+/* Website of HITL Protocol. The colours are shared with the review page, the playground and the animation. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fafbfd, #0f172a);
+  --surface: light-dark(#fff, #172233);
+  --soft: light-dark(#f1f5f9, #1e293b);
+  --ink: light-dark(#0f172a, #f8fafc);
+  --muted: light-dark(#526176, #cbd5e1);
+  --line: light-dark(#e2e8f0, #334155);
+  --accent: light-dark(#c74c08, #fdba74);
+  --on-accent: light-dark(#fff, #0f172a);
+  --human: light-dark(#2563eb, #93c5fd);
+  --agent: light-dark(#7c3aed, #c4b5fd);
+  --service: light-dark(#087856, #86efac);
+  --danger: light-dark(#b91c1c, #fca5a5);
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1rem; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.65 Inter, system-ui, sans-serif; }
+a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--human); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+code, pre { font-family: var(--mono); font-size: .875em; font-variant-ligatures: none; }
+img { max-width: 100%; height: auto; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--surface); padding: .5rem 1rem; z-index: 1; }
+
+.bar, footer, .doc, .home > * { width: min(100% - 2.5rem, 74rem); margin-inline: auto; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding-block: 1.1rem; }
+.brand { display: flex; align-items: center; gap: .6rem; color: inherit; font-weight: 700; text-decoration: none; letter-spacing: -.01em; }
+.bar nav, footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; }
+.bar nav { margin-left: auto; }
+.bar nav a, footer a { color: var(--muted); display: inline-block; padding-block: .3rem; }
+.bar nav a { text-decoration: none; }
+.bar nav a:hover { color: var(--ink); text-decoration: underline; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: 6rem; padding-block: 1.75rem 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
+footer p { margin: 0; padding-block: .3rem; }
+
+/* Documents */
+.doc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 4rem; padding-top: 2rem; }
+.prose { min-width: 0; max-width: 46rem; overflow-wrap: break-word; }
+.prose h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0 0 1.25rem; }
+.prose h2 { font-size: 1.6rem; margin: 3.25rem 0 1rem; }
+.prose h3 { font-size: 1.2rem; margin: 2.25rem 0 .75rem; }
+.prose h4 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin-block: 3rem; }
+.prose li + li { margin-top: .3rem; }
+.prose .task-list { list-style: none; padding-left: 0; }
+.prose .task-list-item { padding-left: 1.75rem; }
+.prose .task-list-item-checkbox { margin: 0 .5rem 0 -1.5rem; }
+.prose blockquote, .note { margin: 1.5rem 0; padding: .1rem 0 .1rem 1.1rem; border-left: 3px solid var(--accent); color: var(--muted); }
+.prose :not(pre) > code { background: var(--soft); padding: .12em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+.source { margin-top: 4rem; font-size: .9375rem; }
+pre { margin: 1.25rem 0; padding: 1rem 1.15rem; overflow-x: auto; background: var(--soft); border-radius: 6px; line-height: 1.6; }
+pre code { font-size: 1em; }
+.scroll { overflow-x: auto; margin: 1.5rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.5; }
+th, td { padding: .6rem 1rem .6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); min-width: 6rem; }
+th { font-weight: 650; }
+.diagram { margin: 1.75rem 0; padding: 1rem; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.diagram svg { display: block; margin-inline: auto; }
+.toc { font-size: .9375rem; line-height: 1.4; }
+.toc summary { font-weight: 650; cursor: pointer; padding-block: .3rem; }
+.toc a { display: block; padding: .3rem 0; color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--ink); text-decoration: underline; }
+@media (min-width: 66rem) {
+  .doc:has(.toc) { grid-template-columns: minmax(0, 46rem) 16rem; justify-content: space-between; }
+  .toc { grid-column: 2; grid-row: 1; position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; }
+  .doc:has(.toc) .prose { grid-column: 1; grid-row: 1; }
+}
+
+/* Start page */
+.home h1 { font-size: clamp(2.4rem, 6.4vw, 4.4rem); line-height: 1.04; letter-spacing: -.04em; margin: 0; max-width: 14em; }
+.home h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); margin: 0 0 .75rem; }
+.home section { margin-top: clamp(4rem, 9vw, 7rem); }
+.home section > p { max-width: 42rem; margin-top: 0; }
+.hero { padding-top: clamp(2rem, 7vw, 5rem); }
+.lead { font-size: 1.2rem; line-height: 1.6; color: var(--muted); max-width: 41rem; margin: 1.5rem 0 2rem; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem; }
+.button, .review button { font: 600 1rem/1.3 Inter, system-ui, sans-serif; border-radius: 6px; padding: .8rem 1.2rem; cursor: pointer; text-decoration: none; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); }
+.button.quiet, .review button.quiet { background: transparent; color: var(--ink); border-color: var(--muted); }
+.button:hover, .review button:hover { text-decoration: underline; }
+
+/* One review from request to result. The brackets of the logo hold the person between service and agent. */
+.exchange { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem 1.5rem; margin-top: 2.25rem; }
+.exchange h3 { font-size: 1rem; letter-spacing: 0; margin: 0 0 .75rem; }
+.exchange pre { margin: 0; font-size: .8125rem; background: none; padding: 1rem 1.1rem; border: 6px solid var(--side); border-radius: 0; }
+.exchange .service { --side: var(--service); }
+.exchange .agent { --side: var(--agent); }
+.exchange .service pre { border-right-width: 0; border-image: linear-gradient(90deg, var(--side) 1.4rem, transparent 1.4rem) 6; }
+.exchange .agent pre { border-left-width: 0; border-image: linear-gradient(270deg, var(--side) 1.4rem, transparent 1.4rem) 6; }
+.review { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; box-shadow: 0 18px 40px -24px rgb(15 23 42 / .45); }
+.review p { margin: 0 0 .5rem; }
+.review strong { font-size: 1.2rem; line-height: 1.3; }
+.review .actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.25rem; }
+.small { color: var(--muted); font-size: .9375rem; }
+@media (min-width: 62rem) { .exchange { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; } }
+
+.sides { display: grid; gap: 2rem 3rem; margin: 2rem 0 0; }
+.sides dt { font-weight: 700; font-size: 1.15rem; }
+.sides dt::before { content: ''; display: inline-block; width: .75em; height: .75em; border-radius: 50%; margin-right: .5em; background: var(--side); }
+.sides dd { margin: .4rem 0 0; }
+@media (min-width: 52rem) { .sides { grid-template-columns: repeat(3, 1fr); } }
+.watch img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px; margin-top: 1.5rem; }
+
+/* Code colours */
+.highlight .c, .highlight .c1, .highlight .cm { color: var(--muted); font-style: italic; }
+.highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .dl { color: var(--service); }
+.highlight .k, .highlight .kd, .highlight .kc, .highlight .kn, .highlight .kr, .highlight .o { color: var(--agent); }
+.highlight .nl, .highlight .na, .highlight .nt { color: var(--human); }
+.highlight .mi, .highlight .mf, .highlight .m { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media print { .bar nav, footer, .toc, .skip { display: none; } }

@@ -3,14 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@hitl-protocol/schemas": "workspace:*",
-    "vitest": "5.0.3",
-    "ajv": "8.20.0",
-    "ajv-formats": "3.0.1",
-    "vite": "8.3.3"
+    "@hono/node-server": "2.1.13",
+    "@modelcontextprotocol/client": "2.6.0",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

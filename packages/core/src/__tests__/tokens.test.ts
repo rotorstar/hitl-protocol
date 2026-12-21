@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { generateToken, hashToken, verifyToken, verifyTokenForPurpose } from '../index.js'
-import type { ReviewCase } from '../index.js'
+import { generateToken, hashToken, verifyToken } from '../index.js'
 
 describe('Token Utilities', () => {
   describe('generateToken', () => {
@@ -57,56 +56,6 @@ describe('Token Utilities', () => {
       const token = generateToken()
       const hash = hashToken(token)
       expect(verifyToken(token, hash.subarray(0, 16))).toBe(false)
-    })
-  })
-
-  describe('verifyTokenForPurpose', () => {
-    function makeCase(reviewToken: string, submitToken: string): ReviewCase {
-      return {
-        case_id: 'test_001',
-        type: 'approval',
-        status: 'pending',
-        prompt: 'Test',
-        token_hash: hashToken(reviewToken),
-        submit_token_hash: hashToken(submitToken),
-        inline_actions: ['approve', 'reject'],
-        context: {},
-        created_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 86400000).toISOString(),
-        default_action: 'skip',
-        version: 1,
-        etag: '"v1-pending"',
-        result: null,
-        responded_by: null,
-      }
-    }
-
-    it('verifies review token for review purpose', () => {
-      const reviewToken = generateToken()
-      const submitToken = generateToken()
-      const rc = makeCase(reviewToken, submitToken)
-      expect(verifyTokenForPurpose(reviewToken, rc, 'review')).toBe(true)
-    })
-
-    it('rejects submit token for review purpose', () => {
-      const reviewToken = generateToken()
-      const submitToken = generateToken()
-      const rc = makeCase(reviewToken, submitToken)
-      expect(verifyTokenForPurpose(submitToken, rc, 'review')).toBe(false)
-    })
-
-    it('verifies submit token for submit purpose', () => {
-      const reviewToken = generateToken()
-      const submitToken = generateToken()
-      const rc = makeCase(reviewToken, submitToken)
-      expect(verifyTokenForPurpose(submitToken, rc, 'submit')).toBe(true)
-    })
-
-    it('rejects review token for submit purpose', () => {
-      const reviewToken = generateToken()
-      const submitToken = generateToken()
-      const rc = makeCase(reviewToken, submitToken)
-      expect(verifyTokenForPurpose(reviewToken, rc, 'submit')).toBe(false)
     })
   })
 })

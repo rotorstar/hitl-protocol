@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The repository now speaks v0.9 everywhere. The rules of the protocol did not change; the [plan](docs/plans/2026-12-21-v0.9-consolidation.md) explains the decisions.
+
+### Added
+
+- `createReviewService()` in `@hitl-protocol/core`: review page, decisions, polling, events and discovery as one web-standard request handler. It refuses reviews that nobody could answer and deadlines beyond seven days.
+- [Website](https://rotorstar.github.io/hitl-protocol/) with a landing page, one layout, search metadata, `llms.txt` and the raw `SKILL.md`
+- [Architecture and flows](docs/architecture.md) with nine diagrams. The files in `docs/` follow the Open Knowledge Format.
+- Browser tests for the review page with keyboard, narrow screens, themes and accessibility
+- One test that validates every protocol message in the examples, the guides, the OpenAPI document and the specification, and one that runs the clients printed in the guides
+- The versions 0.6 and 0.7, which were missing in this file
+
+### Changed
+
+- **Breaking for users of the demos:** Express, Hono, Next.js, FastAPI and the MCP server emit v0.9. Polls need the credential of the agent, `submit_token` has its own route, and the review page exchanges its link for a cookie.
+- **Breaking in `@hitl-protocol/core`:** types follow v0.9. `checkRateLimit`, `clearRateLimit`, `RATE_LIMIT`, `PROMPTS`, `SAMPLE_CONTEXTS` and `verifyTokenForPurpose` are gone. Rate limiting is part of the service, and `verifyToken` compares a token with one hash.
+- `templates/review.html` replaces five templates and loads nothing from other hosts
+- The MCP demo uses SDK v2 and supports MCP 2026-07-28 and 2025-11-25 with the same code
+- `SKILL.md`, the guides, the quick start and all READMEs teach v0.9 and are much shorter
+- All 16 examples use v0.9
+- Current stable dependencies, pnpm 12 and Node.js 24
+
+### Fixed
+
+- Contradictions in the v0.9 text, OpenAPI document and schemas about submit tokens in chat payloads, defaults after a timeout, the respond path, cancelled cases, callback fields and error responses
+- Agent Access reference: server faults answer 503 instead of 400, unknown API paths answer with JSON, and cancelled or outdated sign-ins lead to a page with a next step
+- 30 known vulnerabilities in dependencies
+
+### Removed
+
+- `skills_upload/`, an outdated copy of the skill that let an agent skip a review
+- Superseded reports, and about 16 MB of images that nothing used
+
 ## [0.9.0] - 2026-10-06
 
 Repository release of **HITL Protocol v0.9 (Draft)**. The optional Agent Access profile remains **v0.1 (Draft)**. GitHub release versions, the wire `spec_version` (`0.9`) and npm package versions are separate; npm publication remains managed through Changesets.
@@ -18,7 +50,7 @@ Repository release of **HITL Protocol v0.9 (Draft)**. The optional Agent Access 
 - [Persistent Agent Access reference](implementations/agent-access/README.md) with PostgreSQL, real Keycloak/OIDC enrollment, bounded grants, native browser forms, idempotent operations and transactional local bookings.
 - Real HTTP, OAuth, database and browser evals for consent, ownership, revocation, replay, expiry and execution; generated profile schemas are checked for drift.
 - Illustrated [v0.9 animation](https://rotorstar.github.io/hitl-protocol/assets/hitl-protocol-flow.html) with horizontal Job search, Shopping and Research tabs, editable human selections, messenger buttons, concrete next steps and separate follow-up confirmations.
-- Reproducible cropped README previews, light/dark animation screenshots and [visual/feature comparisons](docs/animation-review/README.md).
+- Reproducible cropped README previews, light/dark animation screenshots and visual/feature comparisons.
 
 ### Changed
 
@@ -81,6 +113,25 @@ The v0.8 spec draft landed 2026-03-26; this release also includes the MCP bindin
 - Updated documentation consistency (`docs/quick-start.md`, `schemas/README.md`) to v0.7
 - Added Best-Practice 2026 fixplan and verification matrix (`docs/best-practice-2026-fixplan.md`)
 - Added RFC alignment section in `README.md`
+
+## [0.7] - 2026-02-24
+
+### Added
+- Optional `improvement_suggestions` pattern for services, outside the protocol (2026-03-01, [example 13](examples/13-quality-improvement-loop.json))
+- `@hitl-protocol/core` with shared code of the reference implementations
+
+### Changed
+- The agent delivers the review link itself: as a message by default, with buttons for simple decisions, or by opening a browser on the person's computer
+- HTTP is allowed for localhost during development
+- `403 action_not_inline` contains `case_id`
+- Declarative surfaces moved to an optional profile
+
+## [0.6] - 2026-02-23
+
+### Added
+- Inline submit: `submit_url`, `submit_token` and `inline_actions` let an agent relay the press of a chat button
+- Examples for inline confirmation, inline escalation, hybrid approval and embedded selection
+- `@hitl-protocol/schemas` with types and validators
 
 ## [0.5.1] - 2026-02-23
 

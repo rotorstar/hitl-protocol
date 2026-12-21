@@ -1,0 +1,6 @@
+---
+layout: null
+permalink: /SKILL.md
+sitemap: false
+---
+{% include_relative SKILL.md %}

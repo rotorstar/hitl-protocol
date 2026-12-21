@@ -5,8 +5,6 @@ import { createHash } from 'node:crypto'
 export const PROFILE_ID = 'hitl-agent-access/0.1' as const
 export const PUBLIC_WEB_PROFILE_ID = 'hitl-agent-access-public-web/0.1' as const
 export const DELEGATED_API_PROFILE_ID = 'hitl-agent-access-delegated-api/0.1' as const
-export const PUBLIC_WEB_DRAFT = 'draft-ietf-webbotauth-httpsig-protocol-00' as const
-export const POLICY_VERSION = 1
 export const REVIEW_THRESHOLD_CENTS = 10_000
 export const HARD_LIMIT_CENTS = 50_000
 

@@ -7,6 +7,7 @@ const PUBLIC_FILES = new Map([
   ['assets/hitl-protocol-flow.html', 'text/html'],
   ['playground/index.html', 'text/html'],
   ['assets/logo.svg', 'image/svg+xml'],
+  ['assets/logo-mark.svg', 'image/svg+xml'],
   ['assets/protocol-actors-v0.9.png', 'image/png'],
   ['assets/hitl-typography.css', 'text/css'],
   ...['inter-variable', 'jetbrains-mono-regular', 'jetbrains-mono-medium', 'jetbrains-mono-semibold', 'jetbrains-mono-bold'].map(name => [`assets/fonts/${name}.woff2`, 'font/woff2']),

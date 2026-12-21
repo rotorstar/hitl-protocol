@@ -1,0 +1,9 @@
+{
+  "name": "hitl-reference-demo",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": {
+    "@hitl-protocol/core": "workspace:*"
+  }
+}

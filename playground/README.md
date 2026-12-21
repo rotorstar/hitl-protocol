@@ -1,6 +1,6 @@
 # HITL Protocol Interactive Playground
 
-An illustrative HITL v0.9 Draft HTML playground using fictional data and simulated outcomes to explore the HITL Protocol — review types, transport options, status lifecycle, and complete end-to-end flows.
+An interactive page for the HITL Protocol v0.9 draft. It shows review types, transport options, the case lifecycle and complete flows with fictional data and simulated outcomes. The published version is at https://rotorstar.github.io/hitl-protocol/playground/index.html.
 
 ## Usage
 
@@ -13,7 +13,7 @@ open playground/index.html
 # Linux
 xdg-open playground/index.html
 
-# Or serve locally
+# Or serve the repository root and open /playground/index.html
 npx serve .
 ```
 
@@ -24,20 +24,21 @@ This playground does not call the reference runtime or verify users, signatures 
 The playground includes interactive tabs for:
 
 1. **Protocol Overview** — Core concept, case lifecycle state machine, HITL object anatomy, transport options, and all 5 review types
-2. **Job Search** — Selection + Confirmation flow with configurable delivery mode (Telegram/Desktop/QR), transport (Poll/SSE/Callback), and scenarios (happy path, timeout, cancel)
+2. **Job Search** — Selection + Confirmation flow with configurable delivery mode (Telegram/Desktop/QR), transport (Poll/SSE/Callback), and scenarios (happy path, timeout, case withdrawn before a decision)
 3. **Deployment** — Approval flow with signed responses, audit trail, and timeout scenarios
 4. **Content Review** — Multi-round edit cycle with 1-3 review rounds and case chain visualization
 5. **Agent Deal (ADL)** — Integration with Agent Deal Language negotiation protocol
 6. **Input Form** — Configurable fields, validation, conditional visibility, sensitive values, multi-step forms and progress
 7. **Inline** — Telegram/Slack/Discord buttons, explicit confirm/cancel decisions, browser fallback and optional verification step-up
-8. **Compare** — Feature comparison heatmap across HITL, AG-UI, A2UI, Adaptive Cards, MCP Elicitation
+8. **Compare** — Comparison of HITL with AG-UI, A2UI, Adaptive Cards, Slack Block Kit, MCP elicitation and CHEQ. The sources are section 17 of the [specification](../spec/v0.9/hitl-protocol.md) and the [feature matrix](../docs/feature-matrix.md)
 
-## Screenshots
+The URL stores the selected tab and its controls, so you can share a configuration as a link. The colours follow the light or dark setting of the system.
 
-The existing orange visual identity, eight tabs and sidebar controls are retained. v0.9 adds a concise ownership/authentication/immutability explanation, accurate full wire examples, accessible tabs, shareable control state, clipboard fallback and reduced motion.
+## Checks
 
-See [before/after screenshots and acceptance criteria](../docs/playground-review/README.md). Run `pnpm test:playground` for schema and browser checks, or `pnpm capture:playground` to refresh screenshots. Inter and JetBrains Mono are bundled locally and shared with the animation. Serve the repository root and open `/playground/index.html` so the shared assets are available. No build step is required.
+- `pnpm test:playground` renders 226 configurations and validates every example against the JSON schemas. It also checks keyboard use, the clipboard fallback, reflow from 320 px and accessibility in the light and dark theme. Add `--browser=firefox` or `--browser=webkit` for another browser.
+- `pnpm capture:playground` runs the same checks and refreshes the preview image `assets/hitl-playground-v0.9-preview.png`.
 
 ## Contributing
 
-Improvements to the playground are welcome. The playground is one HTML file with inline CSS and JavaScript, plus shared local font assets — no build step required.
+Improvements to the playground are welcome. The playground is one HTML file with inline CSS and JavaScript and needs no build step. It loads the logo and the fonts from `../assets/`, so serve the repository root and open `/playground/index.html`.

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Review request</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fafbfd, #0f172a);
+    --surface: light-dark(#fff, #172233);
+    --soft: light-dark(#f1f5f9, #1e293b);
+    --ink: light-dark(#0f172a, #f8fafc);
+    --muted: light-dark(#526176, #cbd5e1);
+    --line: light-dark(#e2e8f0, #334155);
+    --control: light-dark(#728096, #8292a8);
+    --accent: light-dark(#c74c08, #fdba74);
+    --accent-hover: light-dark(#a73e05, #fed7aa);
+    --on-accent: light-dark(#fff, #0f172a);
+    --chosen: light-dark(#fff7ed, #2c2420);
+    --danger: light-dark(#b91c1c, #fca5a5);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 Inter, system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem) 2rem; }
+  h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.125rem); line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+  h2 { margin: 0 0 .75rem; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+  h2:focus { outline: none; }
+  p { margin: 0 0 1rem; overflow-wrap: anywhere; }
+  a { color: var(--accent); }
+  form, #state { margin-top: 1.75rem; }
+  .muted, small { color: var(--muted); font-size: .9375rem; }
+  #deadline { margin: .625rem 0 0; }
+  .panel { margin-bottom: 1.5rem; padding: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
+  .panel > :last-child { margin-bottom: 0; }
+  .panel.problem { border-inline-start: 4px solid var(--danger); }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { margin: 0 0 1rem; padding: .875rem 1rem; max-height: 22rem; overflow: auto; background: var(--soft); border-radius: .5rem; font: .875rem/1.55 'JetBrains Mono', ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .375rem 1.25rem; margin: 0 0 1rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .panel ul { margin: 0 0 1rem; padding-inline-start: 1.25rem; }
+
+  fieldset { min-width: 0; margin: 0 0 1.5rem; padding: 0; border: 0; }
+  legend, .field > label:not(.choice) { display: block; margin-bottom: .375rem; padding: 0; font-weight: 600; }
+  .field { margin-bottom: 1.375rem; }
+  .field small { display: block; margin: 0 0 .5rem; }
+  .error { margin: .375rem 0 0; color: var(--danger); font-weight: 500; }
+  input:not([type=checkbox], [type=range]), select, textarea {
+    width: 100%; min-height: 2.875rem; padding: .625rem .75rem; color: inherit; background: var(--surface);
+    border: 1px solid var(--control); border-radius: .5rem; font: inherit;
+  }
+  textarea { min-height: 6rem; resize: vertical; }
+  input[type=range] { width: 100%; min-height: 1.75rem; accent-color: var(--accent); }
+  input[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; margin: .125rem 0 0; accent-color: var(--accent); }
+  [aria-invalid=true] { border-color: var(--danger) !important; }
+  .masked { -webkit-text-security: disc; }
+  .choice { display: flex; gap: .75rem; padding: .5rem 0; cursor: pointer; }
+  .option { margin-bottom: .625rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
+  .option:hover { border-color: var(--control); }
+  .option:has(:checked) { background: var(--chosen); border-color: var(--accent); }
+  .option span { min-width: 0; overflow-wrap: anywhere; }
+  .option b { display: block; }
+  .option dl { margin: .5rem 0 0; }
+  legend { margin-bottom: .75rem; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  button { min-height: 2.875rem; padding: .625rem 1.25rem; color: var(--ink); background: var(--surface); border: 1px solid var(--control); border-radius: .5rem; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: var(--soft); }
+  button.primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.link { min-height: 1.5rem; margin-top: .375rem; padding: 0; color: var(--accent); background: none; border: 0; font-size: .9375rem; text-decoration: underline; }
+  button:disabled { opacity: .55; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  progress { width: 100%; height: .375rem; margin-bottom: 1.25rem; accent-color: var(--accent); }
+  footer { max-width: 44rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem) 2rem; }
+  @media (max-width: 30rem) {
+    .actions button { flex: 1 1 100%; }
+    dl { grid-template-columns: 1fr; gap: 0; }
+    dd { margin-bottom: .5rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="prompt">Review request</h1>
+  <p id="deadline" class="muted" hidden></p>
+  <noscript><p class="panel">This page needs JavaScript to show the request and send your decision.</p></noscript>
+  <p id="state" class="panel" hidden></p>
+  <form id="review" novalidate hidden>
+    <div id="content"></div>
+    <p id="failure" class="error" role="alert"></p>
+    <div id="actions" class="actions"></div>
+  </form>
+</main>
+<footer><small>Your decision goes to the service that sent this link. <a href="https://github.com/rotorstar/hitl-protocol" rel="noopener" target="_blank">About the HITL Protocol</a></small></footer>
+<script type="application/json" id="hitl-data">{{hitl_data_json}}</script>
+<script>
+'use strict';
+const review = JSON.parse(document.getElementById('hitl-data').textContent);
+const context = review.context ?? {};
+const byId = (id) => document.getElementById(id);
+const form = byId('review');
+const content = byId('content');
+
+/* All request text enters the page through textContent, never as HTML. */
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((child) => child !== undefined && child !== null && child !== false));
+  return node;
+}
+const show = (value) => value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value);
+const readable = (key) => (key.charAt(0).toUpperCase() + key.slice(1)).replaceAll('_', ' ');
+const facts = (entries) => entries.length > 0 && el('dl', {}, ...entries.flatMap(([key, value]) => [el('dt', { textContent: key }), el('dd', { textContent: value })]));
+const factsOf = (object) => facts(Object.entries(object ?? {}).map(([key, value]) => [readable(key), show(value)]));
+const nameOf = (item) => item?.title ?? item?.label ?? item?.name ?? item?.id ?? show(item);
+
+/* Fields: one builder for form inputs, notes and retry parameters. */
+const INPUT_TYPES = { number: 'number', range: 'range', date: 'date', email: 'email', url: 'url', boolean: 'checkbox' };
+
+function buildField(field) {
+  const id = `field-${field.key}`;
+  const rules = field.validation ?? {};
+  const label = field.required ? field.label : `${field.label} (optional)`;
+  const hint = field.hint && el('small', { id: `${id}-hint`, textContent: field.hint });
+  const error = el('p', { id: `${id}-error`, className: 'error', hidden: true });
+  const checkbox = (props, text) => el('label', { className: 'choice' }, el('input', { type: 'checkbox', ...props }), el('span', { textContent: text }));
+  let control;
+  let body;
+
+  if (field.type === 'multiselect') {
+    const chosen = [field.default ?? []].flat();
+    const boxes = (field.options ?? []).map(({ value, label: text }) => checkbox({ value, checked: chosen.includes(value) }, text));
+    body = control = el('fieldset', {}, el('legend', { textContent: label }), hint, ...boxes);
+  } else if (field.type === 'boolean') {
+    body = checkbox({ id, checked: field.default === true }, field.label);
+    control = body.firstChild;
+    if (hint) body.lastChild.append(hint);
+  } else {
+    if (field.type === 'select') {
+      const options = (field.options ?? []).map(({ value, label: text }) => el('option', { value, textContent: text }));
+      control = el('select', { id }, el('option', { value: '', textContent: field.placeholder ?? 'Choose an option' }), ...options);
+    } else {
+      control = field.type === 'textarea' ? el('textarea', { id }) : el('input', { id, type: INPUT_TYPES[field.type] ?? 'text' });
+      control.placeholder = field.placeholder ?? '';
+      if (rules.min !== undefined) control.min = rules.min;
+      if (rules.max !== undefined) control.max = rules.max;
+      if (field.type === 'number') control.step = 'any';
+    }
+    if (field.default !== undefined) control.value = field.default;
+    body = el('div', {}, control);
+    if (field.type === 'range') {
+      const output = el('output', { htmlFor: id, textContent: control.value });
+      control.addEventListener('input', () => { output.textContent = control.value; });
+      body.append(output);
+    } else if (field.sensitive && field.type !== 'select' && field.type !== 'date') {
+      control.classList.add('masked');
+      control.autocomplete = 'off';
+      const reveal = el('button', { type: 'button', className: 'link', textContent: 'Show what I type' });
+      reveal.addEventListener('click', () => { reveal.textContent = control.classList.toggle('masked') ? 'Show what I type' : 'Hide what I type'; });
+      body.append(reveal);
+    }
+  }
+
+  const ownLabel = control.tagName === 'FIELDSET' || field.type === 'boolean';
+  const node = el('div', { className: 'field' }, !ownLabel && el('label', { htmlFor: id, textContent: label }), !ownLabel && hint, body, error);
+  if (field.required && !ownLabel) control.required = true;
+  control.setAttribute('aria-describedby', [hint && hint.id, error.id].filter(Boolean).join(' '));
+
+  function read() {
+    if (field.type === 'multiselect') return [...control.querySelectorAll(':checked')].map((box) => box.value);
+    if (field.type === 'boolean') return control.checked;
+    if (control.value === '') return undefined;
+    return field.type === 'number' || field.type === 'range' ? Number(control.value) : control.value;
+  }
+  function problem() {
+    const value = read();
+    if (field.type === 'multiselect') return field.required && value.length === 0 ? 'Choose at least one option.' : '';
+    if (!control.validity.valid) return control.validationMessage;
+    if (typeof value !== 'string') return '';
+    if (value.length < rules.minLength) return `Use at least ${rules.minLength} characters.`;
+    if (value.length > rules.maxLength) return `Use at most ${rules.maxLength} characters.`;
+    return rules.pattern && !new RegExp(rules.pattern).test(value) ? 'Use the requested format.' : '';
+  }
+  function check() {
+    const message = node.hidden ? '' : problem();
+    error.textContent = message;
+    error.hidden = !message;
+    control.setAttribute('aria-invalid', String(Boolean(message)));
+    return !message;
+  }
+  /* Errors appear on sending and clear while typing. Changing them on blur would move the button under the pointer. */
+  node.addEventListener('input', () => { if (!error.hidden) check(); });
+  return { field, node, read, check, focus: () => (control.matches('fieldset') ? control.querySelector('input') : control)?.focus() };
+}
+
+/* Checks every field and moves to the first one that needs attention. */
+function allValid(fields) {
+  const invalid = fields.filter((field) => !field.check());
+  invalid[0]?.focus();
+  return invalid.length === 0;
+}
+
+const note = (key, label, hint) => buildField({ key, label, hint, type: 'textarea' });
+const withNote = (key, field, data = {}) => ({ ...data, ...(field.read() && { [key]: field.read() }) });
+
+/* One view per review type: what to show, which actions to offer and what to send. */
+const VIEWS = {
+  approval() {
+    const { title, content: text, preview, description, metadata } = context.artifact ?? {};
+    const feedback = note('feedback', 'Feedback', 'If you request changes, say what should be different.');
+    content.append(el('section', { className: 'panel' }, title && el('h2', { textContent: title }), factsOf(metadata),
+      el('div', { className: 'text', textContent: text ?? preview ?? description ?? '' })), feedback.node);
+    return {
+      actions: { approve: 'Approve', edit: 'Request changes', reject: 'Reject' },
+      collect: () => withNote('feedback', feedback),
+    };
+  },
+
+  selection() {
+    const options = (context.items ?? []).map((item) => el('label', { className: 'choice option' },
+      el('input', { type: 'checkbox', value: item.id }),
+      el('span', {}, el('b', { textContent: nameOf(item) }), item.description, factsOf(item.metadata))));
+    const list = el('fieldset', {}, el('legend', { textContent: 'Choose one or more' }), ...options);
+    const comment = note('note', 'Note');
+    content.append(context.description && el('p', { textContent: context.description }) || '', list, comment.node);
+    const selected = () => [...list.querySelectorAll(':checked')].map((box) => box.value);
+    list.addEventListener('change', () => { byId('actions').firstChild.textContent = `Send selection (${selected().length})`; });
+    return {
+      actions: { select: 'Send selection' },
+      collect() {
+        if (selected().length > 0) return withNote('note', comment, { selected: selected() });
+        list.querySelector('input')?.focus();
+        return fail('Choose at least one option.');
+      },
+    };
+  },
+
+  confirmation() {
+    const items = context.items ?? [];
+    content.append(el('section', { className: 'panel' }, context.description && el('p', { textContent: context.description }),
+      items.length > 0 && el('ul', {}, ...items.map((item) => el('li', { textContent: nameOf(item) })))));
+    return {
+      actions: { confirm: 'Confirm', cancel: 'Do not proceed' },
+      collect: (action) => action === 'confirm' && items.length > 0 ? { confirmed_items: items.map((item) => item?.id ?? item) } : {},
+    };
+  },
+
+  escalation() {
+    const { title, summary, details, stack, message } = context.error ?? {};
+    /* Text, numbers and yes/no can be changed here. Anything else is only shown. */
+    const typeOf = (value) => ({ string: String(value).includes('\n') ? 'textarea' : 'text', number: 'number', boolean: 'boolean' })[typeof value];
+    const params = Object.entries(context.params ?? {});
+    const settings = params.filter(([, value]) => typeOf(value)).map(([key, value]) => {
+      const field = buildField({ key: `param-${key}`, label: readable(key), type: typeOf(value), default: value, required: value !== '' });
+      return { key, field, before: field.read() };
+    });
+    const fields = settings.map(({ field }) => field);
+    const fixed = factsOf(Object.fromEntries(params.filter(([, value]) => !typeOf(value))));
+    const reason = note('reason', 'Reason');
+    content.append(el('section', { className: 'panel problem' }, el('h2', { textContent: title ?? 'Something went wrong' }),
+      summary && el('p', { textContent: summary }), (details ?? stack ?? message) && el('pre', { tabIndex: 0, textContent: details ?? stack ?? message }), fixed));
+    if (fields.length > 0) content.append(el('fieldset', {}, el('legend', { textContent: 'Settings for the next try' }), ...fields.map(({ node }) => node)));
+    content.append(reason.node);
+    return {
+      actions: { retry: 'Try again', skip: 'Skip this step', abort: 'Stop everything' },
+      collect(action) {
+        if (action !== 'retry') return withNote('reason', reason);
+        if (!allValid(fields)) return null;
+        const changed = settings.filter(({ field, before }) => field.read() !== before).map(({ key, field }) => [key, field.read() ?? '']);
+        return withNote('reason', reason, changed.length > 0 ? { modified_params: Object.fromEntries(changed) } : {});
+      },
+    };
+  },
+
+  input() {
+    const steps = (context.form?.steps ?? [{ fields: context.form?.fields ?? [] }]).map(({ title, description, fields }) => {
+      const built = fields.map(buildField);
+      const heading = title && el('h2', { tabIndex: -1, textContent: title });
+      const summary = el('div');
+      const node = el('section', { hidden: true }, heading, description && el('p', { textContent: description }), summary, ...built.map((field) => field.node));
+      return { node, heading, summary, fields: built };
+    });
+    const all = steps.flatMap(({ fields }) => fields);
+    const progress = el('progress', { max: steps.length });
+    const position = el('p', { className: 'muted' });
+    const back = el('button', { type: 'button', textContent: 'Back' });
+    let current = 0;
+
+    /* A condition sees the same data the service receives: hidden fields have no value. */
+    function visible({ conditional: rule }, data) {
+      if (!rule) return true;
+      const value = data[rule.field];
+      return { eq: () => value === rule.value, neq: () => value !== rule.value, in: () => [rule.value].flat().includes(value), gt: () => Number(value) > Number(rule.value), lt: () => Number(value) < Number(rule.value) }[rule.operator]?.() ?? false;
+    }
+    function collectAll() {
+      const data = {};
+      for (const { field, node, read } of all) {
+        node.hidden = !visible(field, data);
+        const value = node.hidden ? undefined : read();
+        if (value !== undefined) data[field.key] = value;
+      }
+      return data;
+    }
+    function answers() {
+      const data = collectAll();
+      const text = (field, value) => field.sensitive ? '••••••'
+        : field.type === 'boolean' ? (value ? 'Yes' : 'No')
+          : [value].flat().map((item) => field.options?.find((option) => option.value === item)?.label ?? item).join(', ') || 'No answer';
+      return facts(all.filter(({ field }) => field.key in data).map(({ field }) => [field.label, text(field, data[field.key])])) || '';
+    }
+    function go(index) {
+      current = index;
+      steps.forEach(({ node }, i) => { node.hidden = i !== index; });
+      const { fields, summary, heading } = steps[index];
+      if (fields.length === 0) summary.replaceChildren(answers());
+      progress.value = index + 1;
+      position.textContent = `Step ${index + 1} of ${steps.length}`;
+      back.hidden = index === 0;
+      byId('actions').firstChild.textContent = index < steps.length - 1 ? 'Continue' : 'Send answers';
+      return heading;
+    }
+
+    if (steps.length > 1) content.append(position, progress);
+    content.append(...steps.map(({ node }) => node));
+    content.addEventListener('input', collectAll);
+    back.addEventListener('click', () => { fail(''); go(current - 1)?.focus(); });
+    collectAll();
+    return {
+      actions: { submit: 'Send answers' },
+      ready() { byId('actions').append(back); go(0); },
+      collect() {
+        collectAll();
+        if (!allValid(steps[current].fields)) return null;
+        if (current === steps.length - 1) return collectAll();
+        go(current + 1)?.focus();
+        return null;
+      },
+    };
+  },
+};
+
+const STATES = {
+  completed: () => `Your decision was sent${review.action ? `: ${ACTION_NAMES[review.action] ?? review.action}` : ''}. You can close this page.`,
+  expired: () => 'The time to answer this request has passed. If it still matters, ask your agent to send a new one.',
+  cancelled: () => 'This request was withdrawn. You do not need to do anything.',
+  unavailable: () => review.message,
+};
+const ACTION_NAMES = {
+  approve: 'approved', edit: 'changes requested', reject: 'rejected', select: 'selection made', submit: 'answers submitted',
+  confirm: 'confirmed', cancel: 'do not proceed', retry: 'try again', skip: 'skip this step', abort: 'stop everything',
+};
+
+function fail(message) {
+  byId('failure').textContent = message;
+  return null;
+}
+
+async function send(action, data) {
+  const buttons = form.querySelectorAll('button');
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const response = await fetch(review.respond_url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, data }) });
+    /* The server knows the final state: recorded, already decided or expired. */
+    if ([200, 409, 410].includes(response.status)) return location.reload();
+    const { message } = await response.json().catch(() => ({}));
+    fail(message ?? 'The service could not record your decision. Try again.');
+  } catch {
+    fail('No connection to the service. Your decision was not confirmed. Check your connection and try again.');
+  }
+  buttons.forEach((button) => { button.disabled = false; });
+}
+
+function start() {
+  /* A page restored from the back/forward cache may show an outdated state. */
+  addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
+  if (review.prompt) byId('prompt').textContent = document.title = review.prompt;
+  const state = STATES[review.status];
+  if (state) {
+    byId('state').textContent = state();
+    byId('state').hidden = false;
+    if (review.status === 'unavailable') byId('prompt').textContent = document.title = 'This review cannot be opened';
+    return;
+  }
+  const deadline = new Date(review.expires_at);
+  byId('deadline').textContent = `Answer by ${deadline.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+  byId('deadline').hidden = false;
+
+  const view = VIEWS[review.type]();
+  Object.entries(view.actions).forEach(([value, label], i) => byId('actions').append(el('button', { value, textContent: label, className: i === 0 ? 'primary' : '' })));
+  view.ready?.();
+  form.hidden = false;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    fail('');
+    const action = event.submitter?.value ?? Object.keys(view.actions)[0];
+    const data = view.collect(action);
+    if (data) send(action, data);
+  });
+}
+start();
+</script>
+</body>
+</html>

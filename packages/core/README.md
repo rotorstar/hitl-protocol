@@ -1,96 +1,58 @@
 # @hitl-protocol/core
 
-Core runtime utilities for [HITL Protocol](https://github.com/rotorstar/hitl-protocol) implementations — tokens, state machine, rate limiting.
+A review service for [HITL Protocol v0.9](https://github.com/rotorstar/hitl-protocol) as one function: a web-standard `Request` goes in, a `Response` comes out. It works with every Node.js framework.
 
-## Install
+The package is not on npm yet. The [quick start](https://github.com/rotorstar/hitl-protocol/blob/main/docs/quick-start.md#add-it-to-your-own-api) shows how to install it from the repository.
 
-```bash
-npm install @hitl-protocol/core
-```
-
-## Usage
-
-### Token Utilities
-
-Dual-token model: `review_token` (browser URL) + `submit_token` (agent inline submit).
+## Review service
 
 ```typescript
-import { generateToken, hashToken, verifyToken, verifyTokenForPurpose } from '@hitl-protocol/core'
+import { acceptedResponse, createReviewService } from '@hitl-protocol/core'
 
-const token = generateToken()           // base64url, 256 bits
-const hash = hashToken(token)           // SHA-256 → Buffer
-const valid = verifyToken(token, hash)  // timing-safe comparison
+const service = createReviewService({
+  name: 'Jobs Example',
+  baseUrl: 'https://jobs.example',
+  reviewPage, // text of templates/review.html
+  authenticateAgent: (request) => findAgent(request), // the ID of the agent, or null
+})
 
-// Purpose-scoped verification (v0.7)
-const ok = verifyTokenForPurpose(token, reviewCase, 'submit')
+const { reviewCase, hitl } = service.createCase({
+  type: 'confirmation',
+  prompt: 'Send 3 applications?',
+  owner: agentId,
+})
+const response = acceptedResponse(hitl) // 202, not cached
+
+const { status, result } = await service.waitForDecision(reviewCase.case_id)
 ```
 
-### State Machine
+| Member | Purpose |
+|---|---|
+| `fetch(request)` | Answers the review page, decisions, polls, events and discovery |
+| `createCase(options)` | Creates a case and its `hitl` object |
+| `waitForDecision(caseId, signal?)` | Resolves when the case is completed, expired or cancelled |
+| `cancelCase(caseId, reason?)` | Withdraws a question |
+| `cases` | Read access to all cases |
 
-6 states, 11 valid transitions, 3 terminal states.
+Options of `createCase`: `type`, `prompt` and `owner` are required. `context`, `timeoutHours` (24, at most 168), `defaultAction` (`skip`), `inlineActions` and `previousCaseId` are optional. Pass `inlineActions: []` if the person must see the page.
 
-```typescript
-import { transition, canTransition, VALID_TRANSITIONS, TERMINAL_STATES } from '@hitl-protocol/core'
+The service keeps cases in the memory of one process and does not identify the person who opens a link. For several processes, or if it matters who decides, build on the functions below and use your own database and sign-in.
 
-// Check before transitioning
-if (canTransition(rc.status, 'completed')) {
-  // Optional callback for side effects (SSE, cleanup)
-  transition(rc, 'completed', (rc) => notifySSE(rc))
-}
-```
+## Building blocks
 
-```mermaid
-stateDiagram-v2
-    [*] --> pending
-    pending --> opened
-    pending --> completed
-    pending --> expired
-    pending --> cancelled
-    opened --> in_progress
-    opened --> completed
-    opened --> expired
-    opened --> cancelled
-    in_progress --> completed
-    in_progress --> expired
-    in_progress --> cancelled
-    completed --> [*]
-    expired --> [*]
-    cancelled --> [*]
-```
+| Function | Purpose |
+|---|---|
+| `generateToken()`, `hashToken()`, `verifyToken()` | 256-bit tokens, stored as SHA-256 hash and compared in constant time. Compare each token only with the hash of its own purpose. |
+| `parseSubmission(body, reviewCase, mode)` | Checks a decision from the page (`browser_submit`) or from a button (`inline_submit`), including form fields |
+| `requireAnswerable(reviewCase)` | Refuses a form or list that nobody could answer, before you store the case |
+| `requireOpen(reviewCase)` | Answers 410 or 409 for a closed case |
+| `completeCase(reviewCase, submission)` | Checks deadline and state again and records the decision once |
+| `expireCase()`, `pollCase()`, `isTerminal()` | Deadline, poll answer, final states |
+| `transition()`, `canTransition()`, `VALID_TRANSITIONS`, `TERMINAL_STATES` | The [state machine](https://rotorstar.github.io/hitl-protocol/docs/architecture.html#state-flow) |
+| `REVIEW_TYPES`, `INLINE_ACTIONS` | Types and the actions that work as buttons |
+| `ReviewError` | Error with `status` and `code` for the HTTP answer |
 
-### Completing a local review
-
-Use `parseSubmission(body, rc, mode)` and `completeCase(rc, submission, callback)` for decisions. Parsing validates browser and inline requests separately. Completion resolves request-time expiry and rechecks the terminal state immediately before its synchronous mutation. Events observe the complete winning decision. `expireCase` must also run before status reads or opening a review.
-
-These helpers provide atomicity inside one process. They do not authenticate an agent or reviewer, persist data, or make business execution idempotent across instances. URL/submit tokens prove possession only. Inline `submitted_by` is recorded under `submission_context` as a client claim; it is never promoted to verified `responded_by`.
-
-### Rate Limiting
-
-```typescript
-import { checkRateLimit, clearRateLimit, RATE_LIMIT } from '@hitl-protocol/core'
-
-const { allowed, remaining } = checkRateLimit(caseId)
-if (!allowed) return res.status(429)
-
-// Clean up on terminal state
-clearRateLimit(caseId)
-```
-
-### Constants
-
-```typescript
-import { INLINE_ACTIONS, PROMPTS, SAMPLE_CONTEXTS } from '@hitl-protocol/core'
-
-// Actions allowed for inline submit per review type
-INLINE_ACTIONS.confirmation  // ['confirm', 'cancel']
-INLINE_ACTIONS.selection     // [] (URL-only)
-```
-
-### Types
-
-```typescript
-import type { ReviewCase, ReviewType, ReviewStatus } from '@hitl-protocol/core'
-```
+`submitted_by` in a decision from a button is what the agent reported. The package never turns it into `responded_by`.
 
 ## License
 

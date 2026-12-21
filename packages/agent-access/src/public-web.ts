@@ -162,7 +162,7 @@ export class SafeDirectoryResolver implements DirectoryResolver {
 export type PublicWebResult =
   | { status: 'anonymous' }
   | { status: 'invalid'; reason: 'invalid_signature' | 'proof_replayed' }
-  | { status: 'unverified'; reason: 'directory_unavailable' | 'unsupported_discovery' }
+  | { status: 'unverified'; reason: 'directory_unavailable' }
   | { status: 'verified'; identifier: string; keyid: string; observed_at: string }
 class UnknownDirectoryKeyError extends Error {}
 export class PublicWebVerifier {
@@ -187,11 +187,12 @@ export class PublicWebVerifier {
       if (!dictionary.size || dictionary.size > 4) throw new Error('Excess signatures')
     } catch { return { status: 'invalid', reason: 'invalid_signature' } }
     let discoveryFailed = false
-    let unsupported = false
     for (const [label, member] of dictionary) {
       if (typeof member[0] !== 'string') return { status: 'invalid', reason: 'invalid_signature' }
       const type = member[1].get('type')
-      if (type !== undefined && (!(type instanceof Token) || type.toString() !== 'directory')) { unsupported = true; continue }
+      if (type !== undefined && (!(type instanceof Token) || type.toString() !== 'directory')) continue
+      // A malformed origin is a permanent client error, unlike a directory outage.
+      try { directoryUrl(member[0]) } catch { continue }
       let directory: ResolvedDirectory
       try { directory = await this.directories.resolve(member[0]) } catch { discoveryFailed = true; continue }
       for (let attempt = 0; attempt < 2; attempt++) try {
@@ -249,8 +250,7 @@ export class PublicWebVerifier {
         break // Try another signature. Failed cryptographic evidence never conveys authority.
       }
     }
-    return discoveryFailed ? { status: 'unverified', reason: 'directory_unavailable' }
-      : unsupported ? { status: 'unverified', reason: 'unsupported_discovery' } : { status: 'invalid', reason: 'invalid_signature' }
+    return discoveryFailed ? { status: 'unverified', reason: 'directory_unavailable' } : { status: 'invalid', reason: 'invalid_signature' }
   }
 }
 export async function signPublicWebRequest(request: Request, options: {

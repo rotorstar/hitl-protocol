@@ -1,5 +1,5 @@
 {
-  "_comment": "HITL Protocol v0.8 — Example: Selection via Embedded WebView (Telegram Mini App)",
+  "_comment": "HITL Protocol v0.9 — Example: Selection via Embedded WebView (Telegram Mini App)",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "A job search returns 5 positions that need human selection. Since selection requires seeing option details, inline buttons are not sufficient. On Telegram, the agent uses a Mini App (web_app) button to open the review_url inside Telegram's embedded browser. On other platforms without embedded WebView support, the agent falls back to a standard URL button. No submit_url is needed — the human interacts with the full review page, and the agent polls for the result.",
   "steps": [
@@ -16,10 +16,10 @@
           "status": "human_input_required",
           "message": "5 matching jobs found for 'Senior Frontend Engineer, Berlin'. Please select which ones to apply for.",
           "hitl": {
-            "spec_version": "0.8",
+            "spec_version": "0.9",
             "case_id": "review_select_q7r8s9t0",
-            "review_url": "https://jobboard.example/review/select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a",
-            "poll_url": "https://api.jobboard.example/v1/reviews/select_q7r8s9t0/status",
+            "review_url": "https://jobboard.example/review/review_select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a",
+            "poll_url": "https://api.jobboard.example/v1/reviews/review_select_q7r8s9t0/status",
             "type": "selection",
             "prompt": "Select which jobs to apply for (5 matches in Berlin)",
             "timeout": "48h",
@@ -53,7 +53,7 @@
             {
               "label": "Select Jobs",
               "type": "web_app",
-              "url": "https://jobboard.example/review/select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a"
+              "url": "https://jobboard.example/review/review_select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a"
             }
           ]
         }
@@ -66,7 +66,7 @@
             {
               "label": "Select Jobs",
               "type": "url",
-              "url": "https://jobboard.example/review/select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a"
+              "url": "https://jobboard.example/review/review_select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a"
             }
           ]
         }
@@ -74,7 +74,7 @@
       "agent_action_whatsapp": {
         "channel": "whatsapp",
         "_comment": "WhatsApp has no URL button in reply button messages. The review URL is included in the message body text.",
-        "message": "Found 5 matching positions in Berlin for Senior Frontend Engineer:\n\n1. Klarna — Staff Frontend Developer (90-120k)\n2. Zalando — Senior React Engineer (85-110k)\n3. TechFlow — Senior Frontend Engineer (80-105k)\n4. N26 — Lead Frontend Developer (95-125k)\n5. DeliveryHero — Frontend Architect (100-130k)\n\nReview and select: https://jobboard.example/review/select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a"
+        "message": "Found 5 matching positions in Berlin for Senior Frontend Engineer:\n\n1. Klarna — Staff Frontend Developer (90-120k)\n2. Zalando — Senior React Engineer (85-110k)\n3. TechFlow — Senior Frontend Engineer (80-105k)\n4. N26 — Lead Frontend Developer (95-125k)\n5. DeliveryHero — Frontend Architect (100-130k)\n\nReview and select: https://jobboard.example/review/review_select_q7r8s9t0?token=B2cD4eF6gH8iJ0kL2mN4oP6qR8sT0uV2wX4yZ6a"
       }
     },
     {
@@ -82,7 +82,7 @@
       "description": "Human opens the review page (via Mini App on Telegram, via URL on other platforms), reviews job details, and selects 2 positions. The agent polls for the result.",
       "request": {
         "method": "GET",
-        "url": "https://api.jobboard.example/v1/reviews/select_q7r8s9t0/status",
+        "url": "https://api.jobboard.example/v1/reviews/review_select_q7r8s9t0/status",
         "headers": {
           "Authorization": "Bearer sk_agent_jobs_q7r8s9t0u1v2"
         }

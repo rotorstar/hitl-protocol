@@ -55,7 +55,7 @@
         "cancelled_at": {
           "type": "string",
           "format": "date-time",
-          "description": "When the human cancelled."
+          "description": "When the service withdrew the case."
         },
         "result": {
           "type": "object",

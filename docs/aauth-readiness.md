@@ -1,3 +1,10 @@
+---
+type: Assessment
+title: AAuth readiness
+description: What an AAuth binding would need, which boundaries already exist in the code, and why discovery does not advertise it yet.
+tags: [authorization, agents]
+---
+
 # AAuth readiness assessment
 
 Reviewed **2026-10-06** against HITL source commit `e6949a1eafb83e2dbf4e071b2a18b303dddacee6` and [AAuth Protocol revision 11](https://datatracker.ietf.org/doc/html/draft-hardt-oauth-aauth-protocol-11). This is an engineering assessment and a proposed implementation sequence. **There is no implemented AAuth binding or demonstrated AAuth interoperability in this repository.**
@@ -25,10 +32,10 @@ The immediate documentation work has these acceptance criteria:
 | Authentication and domain commands are separated | [Keycloak authenticator](../packages/agent-access/src/keycloak.ts), [route composition](../implementations/agent-access/reference/src/app.tsx), [persistent domain store](../implementations/agent-access/reference/src/store.ts) | Crypto/provider verification can be developed separately from review and booking commands. |
 | The API facts contract is OAuth-specific | `AgentFactsSchema` in [canonical contracts](../packages/agent-access/src/contracts.ts); principals and enrollment use issuer, subject, client ID and DPoP thumbprint | The injectable `authenticate` method still returns this exact contract. Injection alone does not make it an AAuth adapter. |
 | Existing protected requests require DPoP | [Keycloak authenticator](../packages/agent-access/src/keycloak.ts) accepts `Authorization: DPoP` and verifies fresh proof plus live introspection | An `Authorization: AAuth` credential cannot substitute for the required OAuth/DPoP proof. |
-| Public attribution uses a different profile | [Public Web verifier](../packages/agent-access/src/public-web.ts), `PUBLIC_WEB_DRAFT` in [contracts](../packages/agent-access/src/contracts.ts) | Verified directory attribution grants no enrollment or booking rights. |
+| Public attribution uses a different profile | [Public Web verifier](../packages/agent-access/src/public-web.ts), `PUBLIC_WEB_PROFILE_ID` in [contracts](../packages/agent-access/src/contracts.ts) | Verified directory attribution grants no enrollment or booking rights. |
 | Decisions and execution use persisted authority | [Store](../implementations/agent-access/reference/src/store.ts), [profile](../profiles/agent-access/v0.1/README.md#prepare-review-and-commit) | Preserve snapshot, grant/version, owner, deadline, idempotency and explicit-commit checks across any new binding. |
 | Capability publication is explicit | `agentAccessDiscovery` and `AgentAccessContextSchema` in [contracts](../packages/agent-access/src/contracts.ts), [OpenAPI](../profiles/agent-access/v0.1/openapi.json) | Only the existing Public Web and delegated API profile IDs are announced. No AAuth metadata, challenge or token contract is published. |
-| Existing verification covers our bindings | [Package tests](../packages/agent-access/src/__tests__), [real-service evals](../implementations/agent-access/reference/evals), [security re-audit](../implementations/agent-access/security-review.md) | Existing passes prove their stated scenarios; they are not AAuth test vectors or independent AAuth interoperability evidence. |
+| Existing verification covers our bindings | [Package tests](https://github.com/rotorstar/hitl-protocol/tree/main/packages/agent-access/src/__tests__), [real-service evals](https://github.com/rotorstar/hitl-protocol/tree/main/implementations/agent-access/reference/evals), [security re-audit](../implementations/agent-access/security-review.md) | Existing passes prove their stated scenarios; they are not AAuth test vectors or independent AAuth interoperability evidence. |
 
 ## Differences that need an explicit contract
 

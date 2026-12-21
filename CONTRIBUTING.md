@@ -31,7 +31,7 @@ Thank you for your interest in contributing to the HITL Protocol specification. 
 
 ## Specification Change Process
 
-Changes to the normative specification follow this process:
+Changes to the normative specification follow this process. Before version 1.0, breaking changes are released as a new minor draft.
 
 ### Minor Changes (patch version)
 - Clarifications, typo fixes, better examples
@@ -80,10 +80,36 @@ When modifying JSON schemas in `schemas/`:
 When adding examples in `examples/`:
 
 - Use realistic data (not `foo`/`bar`)
-- Include both the request and the response
-- Cover the complete flow (trigger → response → poll → result)
-- Validate against the JSON schemas
-- Name files with a numbered prefix and descriptive name
+- Cover the complete flow: request, answer 202, poll, result
+- Name files with a numbered prefix and a descriptive name
+
+`pnpm --filter hitl-tests-node test` validates every example and every JSON block in the guides.
+
+## Development
+
+You need Node.js 24 or newer and pnpm 12 or newer.
+
+```bash
+pnpm install
+pnpm run build
+pnpm run typecheck
+pnpm run test
+```
+
+[tests/README.md](tests/README.md) lists all suites, including the ones for Python and the browser.
+
+## Website
+
+The [website](https://rotorstar.github.io/hitl-protocol/) is built by GitHub Pages from the Markdown files in this repository. Every file in `docs/` starts with `type`, `title` and `description`, so people, search engines and agents can find it. Link to files, not to folders: write `examples/README.md` instead of `examples/`.
+
+With Docker you can build it exactly as GitHub Pages does and then check links, titles and descriptions:
+
+```bash
+docker run --rm --platform linux/amd64 -v "$PWD":/github/workspace \
+  -e GITHUB_WORKSPACE=/github/workspace -e GITHUB_REPOSITORY=rotorstar/hitl-protocol \
+  -e INPUT_SOURCE=. -e INPUT_DESTINATION=_site ghcr.io/actions/jekyll-build-pages:v1.0.13
+node scripts/check-site.mjs _site
+```
 
 ## Code of Conduct
 
@@ -98,4 +124,4 @@ By contributing, you agree that your contributions will be licensed under the Ap
 
 ## Questions?
 
-Open a [discussion](https://github.com/rotorstar/hitl-protocol/discussions) or reach out to the maintainers via issues.
+[Open an issue](https://github.com/rotorstar/hitl-protocol/issues/new).

@@ -17,21 +17,21 @@
   "dependencies": {
     "@hitl-protocol/agent-access": "workspace:*",
     "@hitl-protocol/schemas": "workspace:*",
-    "@hono/node-server": "2.1.3",
-    "hono": "4.13.13",
-    "jose": "6.2.12",
-    "oauth4webapi": "3.8.8",
+    "@hono/node-server": "2.1.13",
+    "hono": "5.0.3",
+    "jose": "6.3.1",
+    "oauth4webapi": "3.8.9",
     "pg": "8.23.1",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
-    "@types/node": "24.19.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2",
-    "vitest": "5.0.3",
-    "vite": "8.3.3"
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "vite": "8.4.4"
   },
   "engines": {
     "node": ">=24"

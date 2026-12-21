@@ -1,5 +1,5 @@
 {
-  "_comment": "HITL Protocol v0.8 — Example: Step-Up Verification for Inline Submit",
+  "_comment": "HITL Protocol v0.9 — Example: Step-Up Verification for Inline Submit",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "A support bot can render inline buttons in Slack, but the service declares a step-up proof_of_human policy for inline_submit. A compliant agent preflights the policy and routes the human to review_url. An alternative non-compliant inline attempt receives 403 verification_required.",
   "steps": [
@@ -16,12 +16,12 @@
           "status": "human_input_required",
           "message": "Confirm sending a password reset to the customer.",
           "hitl": {
-            "spec_version": "0.8",
+            "spec_version": "0.9",
             "case_id": "review_support_u7v8w9x0",
-            "review_url": "https://support.example/review/support_u7v8w9x0?token=H1jK3lM5nO7pQ9rS1tU3vW5xY7zA9bC1dE3fG5h",
-            "poll_url": "https://api.support.example/v1/reviews/support_u7v8w9x0/status",
-            "submit_url": "https://api.support.example/v1/reviews/support_u7v8w9x0/submit",
-            "submit_token": "agt_J1kL3mN5pQ7rS9tU1vW3xY5zA7bC9dE1fG3hI5j",
+            "review_url": "https://support.example/review/review_support_u7v8w9x0?token=H1jK3lM5nO7pQ9rS1tU3vW5xY7zA9bC1dE3fG5h",
+            "poll_url": "https://api.support.example/v1/reviews/review_support_u7v8w9x0/status",
+            "submit_url": "https://api.support.example/v1/reviews/review_support_u7v8w9x0/submit",
+            "submit_token": "Sb7J1kL3mN5pQ7rS9tU1vW3xY5zA7bC9dE1fG3hI5j",
             "inline_actions": ["confirm", "cancel"],
             "verification_policy": {
               "mode": "step_up",
@@ -67,7 +67,7 @@
       "description": "Compliant agent preflights verification_policy, cannot satisfy it in the current channel, and sends the browser review link instead of attempting inline submit.",
       "agent_action": {
         "channel": "slack",
-        "message": "Please complete this confirmation in the secure review page: https://support.example/review/support_u7v8w9x0?token=H1jK3lM5nO7pQ9rS1tU3vW5xY7zA9bC1dE3fG5h"
+        "message": "Please complete this confirmation in the secure review page: https://support.example/review/review_support_u7v8w9x0?token=H1jK3lM5nO7pQ9rS1tU3vW5xY7zA9bC1dE3fG5h"
       }
     },
     {
@@ -75,10 +75,10 @@
       "description": "Alternative non-compliant behavior: if an agent ignores preflight and tries inline submit without proof, the service returns 403 verification_required with a browser fallback.",
       "alternative_request": {
         "method": "POST",
-        "url": "https://api.support.example/v1/reviews/support_u7v8w9x0/submit",
+        "url": "https://api.support.example/v1/reviews/review_support_u7v8w9x0/submit",
         "headers": {
           "Content-Type": "application/json",
-          "Authorization": "Bearer agt_J1kL3mN5pQ7rS9tU1vW3xY5zA7bC9dE1fG3hI5j"
+          "Authorization": "Bearer Sb7J1kL3mN5pQ7rS9tU1vW3xY5zA7bC9dE1fG3hI5j"
         },
         "body": {
           "action": "confirm",
@@ -97,7 +97,7 @@
           "error": "verification_required",
           "message": "Inline submit requires proof_of_human. Use the review page.",
           "case_id": "review_support_u7v8w9x0",
-          "review_url": "https://support.example/review/support_u7v8w9x0"
+          "review_url": "https://support.example/review/review_support_u7v8w9x0"
         }
       }
     },
@@ -106,7 +106,7 @@
       "description": "After the human completes the browser flow, the poll response shows browser_submit and a normalized verification_result.",
       "request": {
         "method": "GET",
-        "url": "https://api.support.example/v1/reviews/support_u7v8w9x0/status",
+        "url": "https://api.support.example/v1/reviews/review_support_u7v8w9x0/status",
         "headers": {
           "Authorization": "Bearer sk_agent_support_u7v8w9x0"
         }

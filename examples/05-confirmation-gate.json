@@ -1,5 +1,5 @@
 {
-  "_comment": "HITL Protocol v0.8 — Example: Confirmation Gate Before Irreversible Action",
+  "_comment": "HITL Protocol v0.9 — Example: Confirmation Gate Before Irreversible Action",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "An email sending service is about to send 3 personalized application emails on behalf of the user. Since sending emails is irreversible, the service requires human confirmation before proceeding. The human reviews the email previews and confirms sending all 3.",
   "steps": [
@@ -56,10 +56,10 @@
           "status": "human_input_required",
           "message": "3 application emails are ready to send. Please confirm before they are dispatched.",
           "hitl": {
-            "spec_version": "0.8",
+            "spec_version": "0.9",
             "case_id": "review_confirm_s5t6u7v8",
-            "review_url": "https://mailcraft.example/review/confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS",
-            "poll_url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/status",
+            "review_url": "https://mailcraft.example/review/review_confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS",
+            "poll_url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/status",
             "callback_url": null,
             "type": "confirmation",
             "prompt": "Confirm sending 3 job application emails (Klarna, Zalando, TechFlow)",
@@ -107,7 +107,7 @@
       "description": "Agent forwards the confirmation URL to the human",
       "agent_action": {
         "channel": "telegram",
-        "message": "Ready to send 3 application emails:\n1. Klarna — Staff Frontend Developer\n2. Zalando — Senior React Engineer\n3. TechFlow — Senior Frontend Engineer\n\nPlease review and confirm: https://mailcraft.example/review/confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS\n\nEmails will be sent from alex.mueller@example.com. This cannot be undone."
+        "message": "Ready to send 3 application emails:\n1. Klarna — Staff Frontend Developer\n2. Zalando — Senior React Engineer\n3. TechFlow — Senior Frontend Engineer\n\nPlease review and confirm: https://mailcraft.example/review/review_confirm_s5t6u7v8?token=S6tU8vW0xY2zA4bC6dE8fG0hI2jK4lM6nO8pQ0rS\n\nEmails will be sent from alex.mueller@example.com. This cannot be undone."
       }
     },
     {
@@ -115,7 +115,7 @@
       "description": "Agent polls and receives 'completed' — human confirmed all 3 emails for sending",
       "request": {
         "method": "GET",
-        "url": "https://api.mailcraft.example/v1/reviews/confirm_s5t6u7v8/status",
+        "url": "https://api.mailcraft.example/v1/reviews/review_confirm_s5t6u7v8/status",
         "headers": {
           "Authorization": "Bearer sk_agent_mail_s5t6u7v8w9x0"
         }

@@ -1,3 +1,11 @@
+---
+type: Concept
+title: Agent Deal Language and HITL
+description: Concept for combining machine negotiation in Agent Deal Language with human decisions in HITL. Not implemented.
+tags: [integration, negotiation]
+status: draft
+---
+
 # ADL + HITL Integration Concept
 
 ## Thesis

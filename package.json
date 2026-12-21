@@ -1,6 +1,6 @@
 {
   "private": true,
-  "packageManager": "pnpm@10.34.6",
+  "packageManager": "pnpm@12.30.1",
   "type": "module",
   "scripts": {
     "build": "pnpm -r run build",
@@ -19,15 +19,10 @@
     "audit:dependencies": "node scripts/audit-dependencies.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.3"
+    "@changesets/cli": "3.2.0"
   },
   "engines": {
     "node": ">=24",
-    "pnpm": ">=10"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
+    "pnpm": ">=12"
   }
 }

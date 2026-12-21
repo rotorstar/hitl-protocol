@@ -14,6 +14,7 @@
   "paths": {
     "/.well-known/hitl.json": {
       "get": {
+        "summary": "Discover hitl",
         "operationId": "discoverHitl",
         "security": [],
         "responses": {
@@ -32,6 +33,7 @@
     },
     "/.well-known/oauth-protected-resource": {
       "get": {
+        "summary": "Discover protected resource",
         "operationId": "discoverProtectedResource",
         "security": [],
         "responses": {
@@ -51,6 +53,7 @@
     },
     "/v1/catalog": {
       "get": {
+        "summary": "Get catalog",
         "operationId": "getCatalog",
         "x-hitl-agent-access-binding": "public-web",
         "security": [
@@ -75,68 +78,6 @@
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "WWW-Authenticate": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "DPoP-Nonce": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -177,6 +118,7 @@
     },
     "/v1/agent-enrollments": {
       "post": {
+        "summary": "Propose agent enrollment",
         "operationId": "proposeAgentEnrollment",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -251,36 +193,6 @@
               }
             }
           },
-          "404": {
-            "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -313,6 +225,7 @@
     },
     "/v1/agent-enrollments/{id}": {
       "get": {
+        "summary": "Get agent enrollment",
         "operationId": "getAgentEnrollment",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -343,16 +256,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EnrollmentResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -399,26 +302,6 @@
               }
             }
           },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -451,6 +334,7 @@
     },
     "/v1/bookings/prepare": {
       "post": {
+        "summary": "Prepare booking",
         "operationId": "prepareBooking",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -569,16 +453,6 @@
               }
             }
           },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -611,6 +485,7 @@
     },
     "/v1/reviews/{id}": {
       "get": {
+        "summary": "Get bound review",
         "operationId": "getBoundReview",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -672,16 +547,6 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
@@ -724,26 +589,6 @@
               }
             }
           },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -776,6 +621,7 @@
     },
     "/v1/operations/{id}": {
       "get": {
+        "summary": "Get bound operation",
         "operationId": "getBoundOperation",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -837,16 +683,6 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
@@ -889,26 +725,6 @@
               }
             }
           },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
             "content": {
@@ -941,6 +757,7 @@
     },
     "/v1/operations/{id}/commit": {
       "post": {
+        "summary": "Commit booking",
         "operationId": "commitBooking",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -1089,6 +906,7 @@
     },
     "/connect/{id}": {
       "get": {
+        "summary": "Show enrollment confirmation",
         "operationId": "showEnrollmentConfirmation",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1131,48 +949,8 @@
               }
             }
           },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "text/html": {
                 "schema": {
@@ -1204,6 +982,7 @@
         }
       },
       "post": {
+        "summary": "Confirm agent enrollment",
         "operationId": "confirmAgentEnrollment",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1244,20 +1023,10 @@
         },
         "responses": {
           "303": {
-            "description": "Enrollment confirmed; browser redirect"
+            "description": "Enrollment confirmed; redirect to the page, which also restarts an expired sign-in"
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
               "text/html": {
                 "schema": {
@@ -1278,16 +1047,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
             "content": {
               "text/html": {
                 "schema": {
@@ -1331,6 +1090,7 @@
     },
     "/review/{id}": {
       "get": {
+        "summary": "Show bound review",
         "operationId": "showBoundReview",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1372,48 +1132,8 @@
           "303": {
             "description": "Token-free URL or login/confirmation redirect; Location header"
           },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
             "content": {
               "text/html": {
                 "schema": {
@@ -1457,6 +1177,7 @@
     },
     "/review/{id}/respond": {
       "post": {
+        "summary": "Respond to bound review",
         "operationId": "respondToBoundReview",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1501,20 +1222,10 @@
         },
         "responses": {
           "303": {
-            "description": "Immutable decision recorded; browser redirect"
+            "description": "Immutable decision recorded; redirect to the page, which also restarts an expired sign-in"
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
               "text/html": {
                 "schema": {
@@ -1588,6 +1299,7 @@
     },
     "/account/agents": {
       "get": {
+        "summary": "List connected agents",
         "operationId": "listConnectedAgents",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1608,66 +1320,6 @@
           },
           "303": {
             "description": "Token-free URL or login/confirmation redirect; Location header"
-          },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient scope or grant/policy limit",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
           },
           "429": {
             "description": "Rate limited; Retry-After indicates delay",
@@ -1694,6 +1346,7 @@
     },
     "/account/agents/{id}/revoke": {
       "post": {
+        "summary": "Revoke connected agent",
         "operationId": "revokeConnectedAgent",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1735,20 +1388,10 @@
         "description": "Idempotent local revocation; owner identity and CSRF required.",
         "responses": {
           "303": {
-            "description": "Grant revoked; browser redirect"
+            "description": "Grant revoked; redirect to the page, which also restarts an expired sign-in"
           },
           "400": {
             "description": "Invalid request",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate",
             "content": {
               "text/html": {
                 "schema": {
@@ -1769,26 +1412,6 @@
           },
           "404": {
             "description": "Object missing or not owned by the authenticated caller",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Idempotency, operation version/state, or stock conflict",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Enrollment, review, or operation expired",
             "content": {
               "text/html": {
                 "schema": {
@@ -1953,6 +1576,7 @@
               "reject",
               "abort"
             ],
+            "default": "skip",
             "description": "Action taken if the review expires without a response."
           },
           "created_at": {
@@ -2168,7 +1792,7 @@
               "cancelled_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "When the human cancelled."
+                "description": "When the service withdrew the case."
               },
               "result": {
                 "type": "object",

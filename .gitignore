@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 .venv/
 dist/
+_site/
 .DS_Store
 
 # Package build artifacts (schemas are copied from root schemas/ at build time)

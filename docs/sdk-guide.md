@@ -1,109 +1,87 @@
-# HITL Protocol — SDK Guide
+---
+type: Guide
+title: Build a client library
+description: What a small HITL client library for agents should do, what it should leave out, and a complete TypeScript example.
+tags: [agents, libraries]
+---
 
-> A good HITL SDK is 200 lines of code or less.
+# Build a client library
 
-## Design Principle
+HITL Protocol is HTTP 202, a link and polling. An agent does not need a library for it. If you write one, for example for your agent framework, keep it small: the complete example below has about 50 lines.
 
-HITL Protocol is intentionally simple — HTTP 202 + URL + polling. An SDK should make this easier, not more complex. The best SDKs are thin wrappers that handle the repetitive parts and get out of the way.
+## What it does
 
-## What a Client SDK Should Do
+1. Recognizes a review: status 202 and a `hitl` object with a supported `spec_version`.
+2. Hands the question and the link to the code that talks to the person.
+3. Polls with the credential of the agent, with `ETag` and `Retry-After`.
+4. Returns the closed case, whether it is `completed`, `expired` or `cancelled`.
 
-An **agent-side** SDK helps agents detect and handle HITL responses:
+## What it leaves out
 
-1. **Detect HTTP 202** with a `hitl` object in the response body
-2. **Parse the `hitl` object** and expose `review_url`, `poll_url`, `type`, `prompt`
-3. **Forward the URL** to the human via the agent's messaging channel
-4. **Poll loop** — respect `Retry-After`, use `ETag/If-None-Match`, handle 304
-5. **Return structured result** when status reaches `completed`, `expired`, or `cancelled`
+- The review page. That belongs to the service.
+- Decisions. A library never submits an answer that a person has not given.
+- A default after the deadline. `default_action` tells what the service does; it is not consent.
+- Frameworks and dependencies. `fetch` is enough.
 
-## What a Client SDK Should NOT Do
+## Example in TypeScript
 
-- **Render UI** — That's the service's job (review page)
-- **Generate tokens** — That's the service's job
-- **Mandate a framework** — Work with any HTTP client
-- **Add dependencies** — Zero or near-zero deps
-- **Be large** — If your SDK is >500 LOC, you're doing too much
-
-## What a Server SDK Should Do
-
-A **service-side** SDK helps services implement HITL endpoints:
-
-1. **Token utilities** — `generateToken()`, `hashToken()`, `verifyToken()`
-2. **HITL object builder** — Construct valid `hitl` objects with defaults
-3. **State machine** — Validate status transitions
-4. **Schema validation** — Validate against JSON Schema (optional)
-
-## Example: Agent-Side SDK (TypeScript, ~80 LOC)
+The test suite of this repository runs this code.
 
 ```typescript
-interface HitlResponse {
-  review_url: string;
-  poll_url: string;
-  type: string;
-  prompt: string;
-  case_id: string;
-  timeout: string;
+export interface ClosedCase {
+  status: 'completed' | 'expired' | 'cancelled'
+  case_id: string
+  result?: { action: string; data?: Record<string, unknown> }
 }
 
-interface PollResult {
-  status: 'completed' | 'expired' | 'cancelled';
-  result?: { action: string; data: Record<string, unknown> };
+interface Options {
+  /** Credential of the agent, the same as in the first request. */
+  headers: Record<string, string>
+  /** Delivers the question and the link to the person. */
+  show: (prompt: string, reviewUrl: string) => void | Promise<void>
+  signal?: AbortSignal
 }
 
-export async function handleHitl(
-  response: Response,
-  onUrl: (url: string, prompt: string) => void,
-  options?: { pollInterval?: number; maxWait?: number }
-): Promise<PollResult | null> {
-  if (response.status !== 202) return null;
+/** Returns null if the response is not a review, otherwise the closed case. */
+export async function handleReview(response: Response, { headers, show, signal }: Options): Promise<ClosedCase | null> {
+  if (response.status !== 202 || !response.headers.get('Content-Type')?.includes('json')) return null
+  const { hitl } = await response.clone().json()
+  if (!hitl) return null
+  if (hitl.spec_version !== '0.9') throw new Error(`Unsupported HITL version ${hitl.spec_version}`)
+  if (new URL(hitl.poll_url).origin !== new URL(response.url).origin) throw new Error('poll_url belongs to another origin')
+  const { protocol, hostname } = new URL(hitl.review_url)
+  if (protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(hostname)) throw new Error('review_url is not secure')
 
-  const body = await response.json();
-  if (!body.hitl) return null;
+  await show(hitl.prompt, hitl.review_url)
 
-  const hitl: HitlResponse = body.hitl;
-  onUrl(hitl.review_url, hitl.prompt);
-
-  const interval = options?.pollInterval ?? 30000;
-  const maxWait = options?.maxWait ?? 24 * 60 * 60 * 1000;
-  const deadline = Date.now() + maxWait;
-  let etag = '';
-
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, interval));
-
-    const headers: Record<string, string> = {};
-    if (etag) headers['If-None-Match'] = etag;
-
-    const poll = await fetch(hitl.poll_url, { headers });
-
-    if (poll.status === 304) continue;
-    if (poll.status === 429) {
-      const retry = Number(poll.headers.get('Retry-After')) || 60;
-      await new Promise((r) => setTimeout(r, retry * 1000));
-      continue;
+  let etag = ''
+  while (true) {
+    const poll = await fetch(hitl.poll_url, { headers: { ...headers, ...(etag && { 'If-None-Match': etag }) }, signal })
+    if (poll.ok) {
+      const reviewCase = await poll.json()
+      if (reviewCase.case_id !== hitl.case_id) throw new Error('The answer belongs to another case')
+      if (['completed', 'expired', 'cancelled'].includes(reviewCase.status)) return reviewCase
+      etag = poll.headers.get('ETag') ?? ''
+    } else if (poll.status < 500 && poll.status !== 304 && poll.status !== 429) {
+      throw new Error(`Polling failed with status ${poll.status}`)
     }
-
-    const data = await poll.json();
-    etag = poll.headers.get('ETag') || '';
-
-    if (['completed', 'expired', 'cancelled'].includes(data.status)) {
-      return data as PollResult;
-    }
+    await wait((Number(poll.headers.get('Retry-After')) || 30) * 1000, signal)
   }
-  throw new Error('Client wait timed out; the server case may still be pending.');
+}
+
+function wait(milliseconds: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted()
+    const timer = setTimeout(resolve, milliseconds)
+    signal?.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason) }, { once: true })
+  })
 }
 ```
 
-## Community SDK Registry
+Pass `AbortSignal.timeout(...)` to stop waiting. The review may still be open then, so store `poll_url` if you want to continue later.
 
-| Language | Package | Maintainer | Status |
-|----------|---------|------------|--------|
-| — | — | — | *Be the first to build one!* |
+For a typed `hitl` object use the types and validators of [`@hitl-protocol/schemas`](../packages/schemas/README.md). The same client in Python is in the [guide for agents](../skills/references/agent-integration.md#a-complete-client).
 
-## Contributing an SDK
+## Libraries
 
-1. Keep it under 500 LOC
-2. Zero or minimal dependencies
-3. Support at least: detect 202, parse hitl, poll with ETag
-4. Include tests
-5. [Open an issue](https://github.com/rotorstar/hitl-protocol/issues/new?template=implementation-report.md) to list it here
+There is no published library yet. If you build one, [open an issue](https://github.com/rotorstar/hitl-protocol/issues/new?template=implementation-report.md) and we list it here. Please include tests against one of the [reference services](../implementations/reference-service/README.md).

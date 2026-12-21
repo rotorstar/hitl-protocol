@@ -19,6 +19,7 @@ function makeCase(status: ReviewStatus = 'pending'): ReviewCase {
     case_id: 'test_001',
     type: 'approval',
     status,
+    owner: 'agent-a',
     prompt: 'Test prompt',
     token_hash: hashToken(generateToken()),
     submit_token_hash: hashToken(generateToken()),

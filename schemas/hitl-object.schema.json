@@ -91,6 +91,7 @@
         "reject",
         "abort"
       ],
+      "default": "skip",
       "description": "Action taken if the review expires without a response."
     },
     "created_at": {

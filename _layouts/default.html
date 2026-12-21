@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+{% seo %}
+{% if page.archived %}<meta name="robots" content="noindex">{% endif %}
+<link rel="icon" href="{{ '/assets/logo-mark.svg' | relative_url }}" type="image/svg+xml">
+<link rel="preload" href="{{ '/assets/fonts/inter-variable.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ '/assets/hitl-typography.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/assets/logo-mark.svg' | relative_url }}" alt="" width="32" height="32">HITL Protocol</a>
+  <nav aria-label="Main">
+    <a href="{{ '/docs/quick-start.html' | relative_url }}">Quick start</a>
+    <a href="{{ '/docs/' | relative_url }}">Docs</a>
+    <a href="{{ '/spec/v0.9/hitl-protocol.html' | relative_url }}">Specification</a>
+    <a href="{{ '/playground/index.html' | relative_url }}">Playground</a>
+    <a href="https://github.com/rotorstar/hitl-protocol">GitHub</a>
+  </nav>
+</header>
+{%- if page.url == '/' %}
+<main id="content">
+{{ content }}
+</main>
+{%- else %}
+{%- assign sections = content | split: '<h2 id="' %}
+<div class="doc">
+{%- if sections.size > 3 %}
+<details class="toc">
+<summary>On this page</summary>
+<nav aria-label="On this page">
+{%- for section in sections offset: 1 %}
+{%- assign id = section | split: '"' | first %}
+{%- assign heading = section | split: '</h2>' | first | split: '">' %}
+<a href="#{{ id }}">{{ heading | last | strip_html }}</a>
+{%- endfor %}
+</nav>
+</details>
+<script>document.querySelector('.toc').open = matchMedia('(min-width: 66rem)').matches</script>
+{%- endif %}
+<main id="content" class="prose">
+{%- if page.path contains 'spec/v0' and page.archived %}
+<p class="note">This is an older draft. The current version is <a href="{{ '/spec/v0.9/hitl-protocol.html' | relative_url }}">HITL Protocol v0.9</a>.</p>
+{%- endif %}
+{{ content | replace: '<pre class="highlight">', '<pre class="highlight" tabindex="0">' | replace: '<table>', '<div class="scroll" tabindex="0"><table>' | replace: '</table>', '</table></div>' | replace: 'type="checkbox"', 'type="checkbox" aria-hidden="true"' }}
+<p class="source"><a href="https://github.com/rotorstar/hitl-protocol/blob/main/{{ page.path }}">View this page on GitHub</a></p>
+</main>
+</div>
+{%- endif %}
+<footer>
+  <p>HITL Protocol is an open standard under the <a href="https://github.com/rotorstar/hitl-protocol/blob/main/LICENSE">Apache License 2.0</a>.</p>
+  <nav aria-label="Project">
+    <a href="{{ '/CHANGELOG.html' | relative_url }}">Changelog</a>
+    <a href="https://github.com/rotorstar/hitl-protocol/blob/main/CONTRIBUTING.md">Contributing</a>
+    <a href="{{ '/SECURITY.html' | relative_url }}">Security</a>
+    <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a>
+  </nav>
+</footer>
+{%- if content contains 'language-mermaid' %}
+<script type="module">
+// Diagrams stay readable as text if this module cannot be loaded.
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.esm.min.mjs'
+const dark = matchMedia('(prefers-color-scheme: dark)')
+let heading
+const diagrams = [...document.querySelectorAll('.prose :is(h1, h2, h3, h4), .language-mermaid')].flatMap((block) => {
+  if (block.matches('h1, h2, h3, h4')) {
+    heading = block.textContent
+    return []
+  }
+  const figure = document.createElement('div')
+  figure.className = 'diagram'
+  figure.tabIndex = 0
+  const source = block.textContent
+  block.closest('pre').replaceWith(figure)
+  return [{ figure, source, label: `Diagram: ${heading}` }]
+})
+async function draw() {
+  mermaid.initialize({ startOnLoad: false, theme: dark.matches ? 'dark' : 'neutral', fontFamily: 'Inter, sans-serif' })
+  for (const [index, { figure, source, label }] of diagrams.entries()) {
+    figure.innerHTML = (await mermaid.render(`diagram-${index}`, source)).svg
+    figure.firstElementChild.setAttribute('aria-label', label)
+  }
+}
+dark.addEventListener('change', draw)
+await draw()
+</script>
+{%- endif %}
+</body>
+</html>

@@ -43,7 +43,8 @@ const ifNoneMatch = { name: 'If-None-Match', in: 'header', required: false, sche
 const etag = { ETag: { description: 'Digest of the authorized current response', schema: { type: 'string' } } }
 const body = (schema) => ({ required: true, content: json(schema) })
 const formBody = (schema) => ({ required: true, content: { 'application/x-www-form-urlencoded': { schema } } })
-const errors = Object.fromEntries([400, 401, 403, 404, 409, 410, 429, 503].map((code) => [String(code), {
+/** Only the errors that the route can really return. */
+const errors = (...codes) => Object.fromEntries(codes.map((code) => [String(code), {
   ...response({ 400: 'Invalid request', 401: 'Missing, invalid, or replayed credentials/proof; nonce challenges include DPoP-Nonce and WWW-Authenticate', 403: 'Insufficient scope or grant/policy limit', 404: 'Object missing or not owned by the authenticated caller', 409: 'Idempotency, operation version/state, or stock conflict', 410: 'Enrollment, review, or operation expired', 429: 'Rate limited; Retry-After indicates delay', 503: 'Required authorization server or persistence unavailable; retry safely' }[code], ref('Error')),
   ...(code === 401 ? { headers: { 'WWW-Authenticate': { schema: { type: 'string' } }, 'DPoP-Nonce': { schema: { type: 'string' } } } } : {}),
   ...(code === 429 ? { headers: { 'Retry-After': { schema: { type: 'string' } } } } : {}),
@@ -55,8 +56,8 @@ const operation = (operationId, binding, options) => ({
 })
 const html = (description) => ({ description, content: { 'text/html': { schema: { type: 'string' } } } })
 const csrf = { type: 'object', required: ['csrf'], properties: { csrf: { type: 'string', minLength: 1 } }, additionalProperties: false }
-const browserErrors = Object.fromEntries(Object.entries(errors).map(([code, entry]) => [code, html(entry.description)]))
-const browserResponses = { 200: html('Service-hosted accessible browser view'), 303: response('Token-free URL or login/confirmation redirect; Location header'), ...browserErrors }
+const browserErrors = (...codes) => Object.fromEntries(Object.entries(errors(...codes)).map(([code, entry]) => [code, html(entry.description)]))
+const browserResponses = (...codes) => ({ 200: html('Service-hosted accessible browser view'), 303: response('Token-free URL or login/confirmation redirect; Location header'), ...browserErrors(...codes) })
 const document = {
   openapi: '3.2.1',
   info: { title: 'HITL Agent Access Reference API', version: '0.1', description: `Optional ${PROFILE_ID}; bindings ${PUBLIC_WEB_PROFILE_ID} and ${DELEGATED_API_PROFILE_ID}. DPoP token/proof requirements are conjunctive. Browser sessions are independent reviewer identities. The context does not authorize execution.` },
@@ -64,24 +65,24 @@ const document = {
   paths: {
     '/.well-known/hitl.json': { get: { operationId: 'discoverHitl', security: [], responses: { 200: response('Implemented HITL profiles', ref('DiscoveryResponse')) } } },
     '/.well-known/oauth-protected-resource': { get: { operationId: 'discoverProtectedResource', security: [], responses: { 200: response('RFC 9728 metadata, including the supported authorization server and scopes', { type: 'object', additionalProperties: true }) } } },
-    '/v1/catalog': { get: { operationId: 'getCatalog', 'x-hitl-agent-access-binding': 'public-web', security: [{}, { HttpMessageSignature: [], HttpMessageSignatureInput: [], SignatureAgent: [] }], description: 'Public catalog. Anonymous and valid signed requests receive separate quotas. Presenting an invalid signature fails validation; it does not downgrade to anonymous.', responses: { 200: response('Available public offers; an empty offers list is valid', ref('CatalogResponse')), ...errors } } },
-    '/v1/agent-enrollments': { post: operation('proposeAgentEnrollment', 'delegated-api', { 'x-required-scopes': ['hitl:agent:enroll'], requestBody: body(ref('EnrollmentInput')), responses: { 201: response('Pending owner confirmation', ref('EnrollmentResponse')), ...errors } }) },
-    '/v1/agent-enrollments/{id}': { get: operation('getAgentEnrollment', 'delegated-api', { parameters: [id], 'x-required-scopes': ['hitl:agent:enroll'], description: 'Restricted to original issuer/subject/client/key facts.', responses: { 200: response('Persisted enrollment status', ref('EnrollmentResponse')), ...errors } }) },
+    '/v1/catalog': { get: { operationId: 'getCatalog', 'x-hitl-agent-access-binding': 'public-web', security: [{}, { HttpMessageSignature: [], HttpMessageSignatureInput: [], SignatureAgent: [] }], description: 'Public catalog. Anonymous and valid signed requests receive separate quotas. Presenting an invalid signature fails validation; it does not downgrade to anonymous.', responses: { 200: response('Available public offers; an empty offers list is valid', ref('CatalogResponse')), ...errors(400, 429, 503) } } },
+    '/v1/agent-enrollments': { post: operation('proposeAgentEnrollment', 'delegated-api', { 'x-required-scopes': ['hitl:agent:enroll'], requestBody: body(ref('EnrollmentInput')), responses: { 201: response('Pending owner confirmation', ref('EnrollmentResponse')), ...errors(400, 401, 403, 429, 503) } }) },
+    '/v1/agent-enrollments/{id}': { get: operation('getAgentEnrollment', 'delegated-api', { parameters: [id], 'x-required-scopes': ['hitl:agent:enroll'], description: 'Restricted to original issuer/subject/client/key facts.', responses: { 200: response('Persisted enrollment status', ref('EnrollmentResponse')), ...errors(401, 403, 404, 429, 503) } }) },
     '/v1/bookings/prepare': { post: operation('prepareBooking', 'delegated-api', {
       'x-required-scopes': ['bookings:prepare'], parameters: [{ name: 'Idempotency-Key', in: 'header', required: true, schema: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9._:-]+$' }, description: 'Scoped to principal and request fingerprint; reusing with another body is a conflict.' }],
-      requestBody: body(ref('PrepareInput')), responses: { 200: response('Ready operation; no booking has executed', ref('OperationResponse')), 202: response('Immutable snapshot needs the authorized human owner decision', ref('HumanInputRequired')), ...errors },
+      requestBody: body(ref('PrepareInput')), responses: { 200: response('Ready operation; no booking has executed', ref('OperationResponse')), 202: response('Immutable snapshot needs the authorized human owner decision', ref('HumanInputRequired')), ...errors(400, 401, 403, 404, 409, 429, 503) },
     }) },
-    '/v1/reviews/{id}': { get: operation('getBoundReview', 'delegated-api', { parameters: [id, ifNoneMatch], 'x-required-scopes': ['hitl:reviews:read'], responses: { 200: { ...response('HITL v0.9 decision state; completed is not execution', ref('PollResponse')), headers: etag }, 304: { ...response('Authorized state unchanged; no response body'), headers: etag }, ...errors } }) },
-    '/v1/operations/{id}': { get: operation('getBoundOperation', 'delegated-api', { parameters: [id, ifNoneMatch], 'x-required-scopes': ['bookings:read'], responses: { 200: { ...response('Persisted operation/result restricted to initiating principal', ref('OperationResponse')), headers: etag }, 304: { ...response('Authorized state unchanged; no response body'), headers: etag }, ...errors } }) },
-    '/v1/operations/{id}/commit': { post: operation('commitBooking', 'delegated-api', { parameters: [id], 'x-required-scopes': ['bookings:commit'], requestBody: body(ref('CommitInput')), description: 'Fresh authorization plus current local grant and exact snapshot/version required. Successful retries return the same persisted booking; completion of a review alone never executes.', responses: { 200: response('Persisted successful local booking', ref('OperationResponse')), ...errors } }) },
+    '/v1/reviews/{id}': { get: operation('getBoundReview', 'delegated-api', { parameters: [id, ifNoneMatch], 'x-required-scopes': ['hitl:reviews:read'], responses: { 200: { ...response('HITL v0.9 decision state; completed is not execution', ref('PollResponse')), headers: etag }, 304: { ...response('Authorized state unchanged; no response body'), headers: etag }, ...errors(401, 403, 404, 429, 503) } }) },
+    '/v1/operations/{id}': { get: operation('getBoundOperation', 'delegated-api', { parameters: [id, ifNoneMatch], 'x-required-scopes': ['bookings:read'], responses: { 200: { ...response('Persisted operation/result restricted to initiating principal', ref('OperationResponse')), headers: etag }, 304: { ...response('Authorized state unchanged; no response body'), headers: etag }, ...errors(401, 403, 404, 429, 503) } }) },
+    '/v1/operations/{id}/commit': { post: operation('commitBooking', 'delegated-api', { parameters: [id], 'x-required-scopes': ['bookings:commit'], requestBody: body(ref('CommitInput')), description: 'Fresh authorization plus current local grant and exact snapshot/version required. Successful retries return the same persisted booking; completion of a review alone never executes.', responses: { 200: response('Persisted successful local booking', ref('OperationResponse')), ...errors(400, 401, 403, 404, 409, 410, 429, 503) } }) },
     '/connect/{id}': {
-      get: operation('showEnrollmentConfirmation', 'browser', { parameters: [id], responses: browserResponses }),
-      post: operation('confirmAgentEnrollment', 'browser', { parameters: [id], requestBody: formBody(csrf), responses: { 303: response('Enrollment confirmed; browser redirect'), ...browserErrors } }),
+      get: operation('showEnrollmentConfirmation', 'browser', { parameters: [id], responses: browserResponses(400, 404, 429, 503) }),
+      post: operation('confirmAgentEnrollment', 'browser', { parameters: [id], requestBody: formBody(csrf), responses: { 303: response('Enrollment confirmed; redirect to the page, which also restarts an expired sign-in'), ...browserErrors(400, 403, 404, 410, 429, 503) } }),
     },
-    '/review/{id}': { get: operation('showBoundReview', 'browser', { parameters: [id, { name: 'token', in: 'query', required: false, schema: { type: 'string' }, description: 'Initial case-access token only. Exchanged for a case-scoped session then redirected to the same token-free URL; independent authenticated owner checks remain mandatory.' }], responses: browserResponses }) },
-    '/review/{id}/respond': { post: operation('respondToBoundReview', 'browser', { parameters: [id], requestBody: formBody({ ...csrf, required: ['action', 'csrf'], properties: { ...csrf.properties, action: ref('ReviewAction') } }), responses: { 303: response('Immutable decision recorded; browser redirect'), ...browserErrors } }) },
-    '/account/agents': { get: operation('listConnectedAgents', 'browser', { responses: browserResponses }) },
-    '/account/agents/{id}/revoke': { post: operation('revokeConnectedAgent', 'browser', { parameters: [id], requestBody: formBody(csrf), description: 'Idempotent local revocation; owner identity and CSRF required.', responses: { 303: response('Grant revoked; browser redirect'), ...browserErrors } }) },
+    '/review/{id}': { get: operation('showBoundReview', 'browser', { parameters: [id, { name: 'token', in: 'query', required: false, schema: { type: 'string' }, description: 'Initial case-access token only. Exchanged for a case-scoped session then redirected to the same token-free URL; independent authenticated owner checks remain mandatory.' }], responses: browserResponses(404, 410, 429, 503) }) },
+    '/review/{id}/respond': { post: operation('respondToBoundReview', 'browser', { parameters: [id], requestBody: formBody({ ...csrf, required: ['action', 'csrf'], properties: { ...csrf.properties, action: ref('ReviewAction') } }), responses: { 303: response('Immutable decision recorded; redirect to the page, which also restarts an expired sign-in'), ...browserErrors(400, 403, 404, 409, 410, 429, 503) } }) },
+    '/account/agents': { get: operation('listConnectedAgents', 'browser', { responses: browserResponses(429, 503) }) },
+    '/account/agents/{id}/revoke': { post: operation('revokeConnectedAgent', 'browser', { parameters: [id], requestBody: formBody(csrf), description: 'Idempotent local revocation; owner identity and CSRF required.', responses: { 303: response('Grant revoked; redirect to the page, which also restarts an expired sign-in'), ...browserErrors(400, 403, 404, 429, 503) } }) },
   },
   components: {
     securitySchemes: {
@@ -99,5 +100,10 @@ const document = {
       HumanInputRequired: { type: 'object', required: ['status', 'hitl'], properties: { status: { const: 'human_input_required' }, hitl: ref('HitlObject') }, additionalProperties: true },
     },
   },
+}
+for (const methods of Object.values(document.paths)) for (const [method, route] of Object.entries(methods)) {
+  // "prepareBooking" becomes "Prepare booking".
+  const words = route.operationId.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)
+  methods[method] = { summary: words[0].toUpperCase() + words.slice(1), ...route }
 }
 artifact('openapi.json', document)

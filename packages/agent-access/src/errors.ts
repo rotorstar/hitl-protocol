@@ -1,6 +1,6 @@
 export type AgentAccessErrorCode =
   | 'unauthorized' | 'invalid_token' | 'invalid_dpop' | 'use_dpop_nonce'
-  | 'proof_replayed' | 'proof_store_unavailable' | 'authorization_server_unavailable' | 'invalid_signature' | 'directory_unavailable'
+  | 'proof_replayed' | 'proof_store_unavailable' | 'authorization_server_unavailable'
 
 /** Messages are intentionally generic: no credentials or raw proofs are attached. */
 export class AgentAccessError extends Error {

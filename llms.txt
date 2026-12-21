@@ -1,0 +1,31 @@
+---
+layout: null
+permalink: /llms.txt
+sitemap: false
+---
+{%- assign raw = 'https://raw.githubusercontent.com/rotorstar/hitl-protocol/main/' -%}
+# HITL Protocol
+
+> {{ site.description }}
+
+Current version: 0.9 (draft). The specification is normative; everything else explains it.
+
+## Start here
+
+- [Skill for agents]({{ '/SKILL.md' | absolute_url }}): how an agent handles a review request, and how a service creates one
+- [Specification]({{ raw }}spec/v0.9/hitl-protocol.md): messages, states, review types, transports and security requirements
+- [OpenAPI document]({{ '/schemas/openapi.yaml' | absolute_url }}): HTTP endpoints
+- [Schemas]({{ raw }}schemas/README.md): JSON Schemas for every message
+- [Examples]({{ raw }}examples/README.md): complete message flows for every review type
+
+## Documentation
+{% assign documents = site.pages | where_exp: 'item', 'item.type' | where_exp: 'item', 'item.archived != true' | sort: 'title' %}
+{%- for item in documents %}
+- [{{ item.title }}]({{ raw }}{{ item.path }}): {{ item.description }}
+{%- endfor %}
+
+## Guides for implementers
+
+- [Agent integration]({{ raw }}skills/references/agent-integration.md): buttons, links and polling on each messaging platform
+- [Service integration]({{ raw }}skills/references/service-integration.md): endpoints, tokens and review page
+- [Agent Access profile]({{ raw }}profiles/agent-access/v0.1/README.md): optional sign-in, limits and explicit execution

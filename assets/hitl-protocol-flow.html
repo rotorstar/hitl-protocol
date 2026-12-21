@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#fafbfd">
   <meta name="description" content="Explore HITL Protocol v0.9: service-hosted human review, optional inline decisions and the Agent Access prepare–review–commit flow.">
   <title>HITL Protocol v0.9 — The Human Decision Layer</title>
+  <link rel="canonical" href="https://rotorstar.github.io/hitl-protocol/assets/hitl-protocol-flow.html">
+  <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rotorstar.github.io/hitl-protocol/assets/hitl-protocol-flow.html">
+  <meta property="og:title" content="HITL Protocol v0.9 — The Human Decision Layer">
+  <meta property="og:image" content="https://rotorstar.github.io/hitl-protocol/assets/og-image.png">
   <link rel="stylesheet" href="hitl-typography.css">
   <style>
     :root {
@@ -51,7 +57,7 @@
     h1, h2, h3, p { margin: 0; }
     h1, h2, h3 { text-wrap: balance; }
     h2 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.035em; }
-    h3 { font-size: 17px; font-weight: 600; line-height: 1.4; }
+    h3, #step-title { font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: normal; }
     code, pre, .mono { font-family: var(--mono); }
     code { font-size: .88em; overflow-wrap: anywhere; }
     svg { display: block; flex-shrink: 0; }
@@ -60,7 +66,7 @@
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .skip { position: absolute; top: 12px; left: 16px; z-index: 20; padding: 12px 20px; background: var(--surface); transform: translateY(-160%); }
     .skip:focus { transform: translateY(0); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 24px; min-height: 90px; border-bottom: 1px solid var(--line); }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; min-height: 90px; border-bottom: 1px solid var(--line); }
     .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-size: 20px; letter-spacing: -.04em; }
     .brand strong { font-weight: 750; }
     .brand-mark { width: 38px; height: 38px; }
@@ -207,7 +213,7 @@
     @media (max-width: 580px) {
       body { font-size: 16px; }
       .wrap { width: calc(100% - 32px); }
-      .topbar { min-height: 76px; gap: 12px; }
+      .topbar { min-height: 76px; gap: 0 12px; padding-block: 10px; }
       .brand { font-size: 17px; gap: 8px; }
       .brand-mark { width: 30px; height: 30px; }
       .topnav { gap: 12px; }
@@ -239,7 +245,7 @@
       .code-panel pre { height: 235px; }
       .annotation { padding: 19px 2px; min-height: 0; }
       .annotation-title { gap: 9px; }
-      .annotation h3 { font-size: 16px; }
+      #step-title { font-size: 16px; }
       .annotation p { font-size: 13px; }
       .boundary-note { margin-bottom: 18px; }
       .player { padding: 12px; gap: 12px; }
@@ -473,13 +479,14 @@
     <symbol id="icon-stop" viewBox="0 0 24 24"><path d="m7 7 10 10M7 17 17 7"/></symbol>
   </svg>
   <header class="wrap topbar">
-    <a class="brand" href="https://github.com/rotorstar/hitl-protocol" aria-label="HITL Protocol repository">
+    <a class="brand" href="../" aria-label="HITL Protocol home page">
       <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 5H5v34h7m20-34h7v34h-7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="22" cy="22" r="6" fill="var(--accent)"/></svg>
       <span translate="no"><strong>HITL</strong> Protocol</span>
     </a>
     <nav class="topnav" aria-label="Resources">
-      <a href="../playground/index.html">Explore the details ↗</a>
-      <a class="repo-link" href="https://github.com/rotorstar/hitl-protocol">GitHub ↗</a>
+      <a href="../docs/">Docs</a>
+      <a href="../playground/index.html">Playground</a>
+      <a class="repo-link" href="https://github.com/rotorstar/hitl-protocol">GitHub</a>
       <label class="sr-only" for="theme">Color theme</label>
       <select id="theme" class="theme-control" name="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
     </nav>
@@ -515,7 +522,7 @@
 <div class="eyebrow" id="flow-heading"></div><p class="flow-desc" id="flow-description"></p><ol class="steps" id="steps"></ol><p class="timeline-note">Choose any step, or play the sequence.<br>The examples run entirely in your browser.</p></nav>
         <div class="stage">
           <div class="stage-header"><span class="eyebrow" id="stage-scope"></span><div class="stage-tools"><span class="status" id="case-status" data-status="none">no case yet</span><button type="button" class="inspect-toggle focus-toggle" id="focus-toggle" aria-pressed="false">Focus view</button><button type="button" class="inspect-toggle" id="inspect-toggle" aria-expanded="false" aria-controls="inspector">{ } Payload</button></div></div>
-          <div class="annotation" aria-live="polite" aria-atomic="true"><div class="annotation-title"><span class="mono" id="step-label"></span><h3 id="step-title"></h3></div><p id="step-description"></p></div>
+          <div class="annotation" aria-live="polite" aria-atomic="true"><div class="annotation-title"><span class="mono" id="step-label"></span><h2 id="step-title"></h2></div><p id="step-description"></p></div>
           <div class="architecture" id="architecture" role="group" aria-label="Animated architecture: human, agent, service, messaging channel and service-owned review">
             <div class="domain" aria-hidden="true"><span>ON THE PLATFORM’S WEBSITE</span></div>
             <svg class="transfer" viewBox="0 0 1000 640" preserveAspectRatio="none" aria-hidden="true">
