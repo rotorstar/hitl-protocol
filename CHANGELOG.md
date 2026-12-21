@@ -11,7 +11,7 @@ The repository now speaks v0.9 everywhere. The rules of the protocol did not cha
 
 ### Added
 
-- `createReviewService()` in `@hitl-protocol/core`: review page, decisions, polling, events and discovery as one web-standard request handler
+- `createReviewService()` in `@hitl-protocol/core`: review page, decisions, polling, events and discovery as one web-standard request handler. It refuses reviews that nobody could answer and deadlines beyond seven days.
 - [Website](https://rotorstar.github.io/hitl-protocol/) with a landing page, one layout, search metadata, `llms.txt` and the raw `SKILL.md`
 - [Architecture and flows](docs/architecture.md) with nine diagrams. The files in `docs/` follow the Open Knowledge Format.
 - Browser tests for the review page with keyboard, narrow screens, themes and accessibility
@@ -21,7 +21,7 @@ The repository now speaks v0.9 everywhere. The rules of the protocol did not cha
 ### Changed
 
 - **Breaking for users of the demos:** Express, Hono, Next.js, FastAPI and the MCP server emit v0.9. Polls need the credential of the agent, `submit_token` has its own route, and the review page exchanges its link for a cookie.
-- **Breaking in `@hitl-protocol/core`:** types follow v0.9. `checkRateLimit`, `clearRateLimit`, `RATE_LIMIT`, `PROMPTS` and `SAMPLE_CONTEXTS` are gone; rate limiting is part of the service.
+- **Breaking in `@hitl-protocol/core`:** types follow v0.9. `checkRateLimit`, `clearRateLimit`, `RATE_LIMIT`, `PROMPTS`, `SAMPLE_CONTEXTS` and `verifyTokenForPurpose` are gone. Rate limiting is part of the service, and `verifyToken` compares a token with one hash.
 - `templates/review.html` replaces five templates and loads nothing from other hosts
 - The MCP demo uses SDK v2 and supports MCP 2026-07-28 and 2025-11-25 with the same code
 - `SKILL.md`, the guides, the quick start and all READMEs teach v0.9 and are much shorter

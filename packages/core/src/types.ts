@@ -16,7 +16,7 @@ export interface ReviewCase {
   /** Verified principal of the agent that created the case. */
   owner: string
   token_hash: Buffer
-  submit_token_hash?: Buffer
+  submit_token_hash: Buffer
   inline_actions: string[]
   context: Record<string, unknown>
   created_at: string

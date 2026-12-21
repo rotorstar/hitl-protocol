@@ -142,10 +142,31 @@ def test_exactly_one_inline_decision(run, create, agent):
         assert (await submit(client, hitl, token=review_token)).status_code == 401
         responses = await asyncio.gather(submit(client, hitl), submit(client, hitl, inline("cancel")), submit(client, hitl))
         assert sorted(response.status_code for response in responses) == [200, 409, 409]
+        late = await submit(client, hitl, {"action": "unknown"})
+        assert late.status_code == 409, "a closed review answers 409, whatever the body contains"
+        assert late.json()["error"] == "duplicate_submission" and late.json()["case_id"] == hitl["case_id"]
         poll = (await client.get(hitl["poll_url"], headers=agent)).json()
         assert_valid("poll-response", poll)
         assert "responded_by" not in poll
         assert (await submit(client, await create(client, "approval"), inline("edit"))).status_code == 403
+
+    run(scenario)
+
+
+@pytest.mark.parametrize("value", ["NaN", "-Infinity", "1e999", '"\\ud800"', "[" * 40000 + "]" * 40000, "broken"])
+def test_refuses_what_it_could_not_return_as_json(run, create, agent, value):
+    async def scenario(client):
+        hitl = await create(client, "approval")
+        cookie, _ = await open_review(client, hitl)
+        body = f'{{"action": "approve", "data": {{"feedback": {value}}}}}'
+        answer = await client.post(f"/review/{hitl['case_id']}/respond", headers=cookie | SAME_ORIGIN, content=body.encode())
+        poll = await client.get(hitl["poll_url"], headers=agent)
+        assert poll.status_code == 200
+        if answer.status_code == 200:
+            assert json.dumps(poll.json()["result"]["data"]) == json.dumps(json.loads(body)["data"])
+        else:
+            assert answer.status_code == 400 and answer.json()["case_id"] == hitl["case_id"]
+            assert poll.json()["status"] == "opened"
 
     run(scenario)
 
@@ -177,9 +198,11 @@ def test_polling_access_etag_and_rate_limit(run, create, agent):
             assert (await client.get(url)).status_code == 401
         first = await client.get(hitl["poll_url"], headers=agent)
         assert first.headers["cache-control"] == "no-store"
-        assert (await client.get(hitl["poll_url"], headers=agent | {"if-none-match": first.headers["etag"]})).status_code == 304
-        codes = [(await client.get(hitl["poll_url"], headers=agent)).status_code for _ in range(59)]
-        assert codes == [200] * 58 + [429]
+        etag = first.headers["etag"]
+        for known in (etag, f"W/{etag}", f'"older", {etag}'):
+            assert (await client.get(hitl["poll_url"], headers=agent | {"if-none-match": known})).status_code == 304
+        codes = [(await client.get(hitl["poll_url"], headers=agent)).status_code for _ in range(57)]
+        assert codes == [200] * 56 + [429]
 
     run(scenario)
 

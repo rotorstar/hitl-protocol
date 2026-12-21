@@ -65,7 +65,7 @@ describe('Atomic local completion and request-time expiry', () => {
     expect(() => parseSubmission({ action: 'select', data: { selected: ['valid', 'valid'] } }, rc, 'browser_submit')).toThrow('distinct')
   })
   it('validates required and constrained input fields on the server', () => {
-    const rc = makeCase(); rc.type = 'input'; rc.context = { form: { fields: [{ key: 'salary', type: 'number', required: true, validation: { min: 1, max: 5 } }] } }
+    const rc = makeCase(); rc.type = 'input'; rc.context = { form: { fields: [{ key: 'salary', label: 'Salary', type: 'number', required: true, validation: { min: 1, max: 5 } }] } }
     for (const data of [{}, { salary: '3' }, { salary: 10 }, { salary: 3, unknown: true }]) expect(() => parseSubmission({ action: 'submit', data }, rc, 'browser_submit')).toThrow()
     expect(parseSubmission({ action: 'submit', data: { salary: 3 } }, rc, 'browser_submit').result.data).toEqual({ salary: 3 })
   })
@@ -76,18 +76,29 @@ describe('Atomic local completion and request-time expiry', () => {
     expect(JSON.parse(encoded)).toEqual(data)
   })
   it.each([['email', 'not-email', 'user@example.com'], ['url', 'not-url', 'https://example.com/path'], ['date', '2026-02-30', '2026-02-28']])('validates %s input formats on the server', (type, invalid, valid) => {
-    const rc = makeCase(); rc.type = 'input'; rc.context = { form: { fields: [{ key: 'value', type, required: true }] } }
+    const rc = makeCase(); rc.type = 'input'; rc.context = { form: { fields: [{ key: 'value', label: 'Value', type, required: true }] } }
     expect(() => parseSubmission({ action: 'submit', data: { value: invalid } }, rc, 'browser_submit')).toThrow()
     expect(parseSubmission({ action: 'submit', data: { value: valid } }, rc, 'browser_submit').result.data).toEqual({ value: valid })
   })
-  it('reports an invalid producer pattern as a server configuration error', () => {
-    const rc = makeCase(); rc.type = 'input'; rc.context = { form: { fields: [{ key: 'value', type: 'text', validation: { pattern: '[' } }] } }
-    try {
-      parseSubmission({ action: 'submit', data: { value: 'text' } }, rc, 'browser_submit')
-      throw new Error('Expected a configuration error')
-    } catch (error) {
-      expect(error).toBeInstanceOf(ReviewError)
-      expect(error).toMatchObject({ status: 500, code: 'invalid_form' })
-    }
+  it.each([
+    [{ type: 'text', validation: { minLength: 2, maxLength: 3, pattern: '^a' } }, ['a', 'abcd', 'ba', 5], 'ab'],
+    [{ type: 'range', validation: { min: 1, max: 5 } }, [0, 6, '3', null], 5],
+    [{ type: 'boolean' }, ['true', 1], false],
+    [{ type: 'select', options: [{ value: 'a', label: 'A' }] }, ['b', ['a']], 'a'],
+    [{ type: 'multiselect', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }, ['a', ['c'], ['a', 'a']], ['a', 'b']],
+  ])('checks the value of a field: %o', (field, invalid, valid) => {
+    const rc = makeCase(); rc.type = 'input'; rc.context = { form: { fields: [{ key: 'value', label: 'Value', ...field }] } }
+    const parse = (value: unknown) => parseSubmission({ action: 'submit', data: { value } }, rc, 'browser_submit')
+    for (const value of invalid) expect(() => parse(value), JSON.stringify(value)).toThrow(ReviewError)
+    expect(parse(valid).result.data).toEqual({ value: valid })
+  })
+  it.each([['eq', 'b'], ['neq', 'a'], ['in', ['b', 'c']]])('accepts a conditional field only while it is visible: %s', (operator, value) => {
+    const rc = makeCase(); rc.type = 'input'
+    rc.context = { form: { steps: [{ title: '1', fields: [{ key: 'kind', label: 'Kind', type: 'text' }] }, { title: '2', fields: [{ key: 'more', label: 'More', type: 'text', required: true, conditional: { field: 'kind', operator, value } }] }] } }
+    const parse = (data: object) => parseSubmission({ action: 'submit', data }, rc, 'browser_submit')
+    expect(parse({ kind: 'a' }).result.data).toEqual({ kind: 'a' })
+    expect(parse({ kind: 'b', more: 'x' }).result.data).toEqual({ kind: 'b', more: 'x' })
+    expect(() => parse({ kind: 'a', more: 'x' })).toThrow('Hidden')
+    expect(() => parse({ kind: 'b' })).toThrow('Required')
   })
 })

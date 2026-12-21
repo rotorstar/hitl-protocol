@@ -150,6 +150,8 @@ A form has either `fields` or `steps`. This one asks for the hours only if the p
 }
 ```
 
+A `required` yes/no field may be answered with no. If you need consent, use a `confirmation`.
+
 `sensitive` asks everyone who handles the value to mask it and keep it out of logs. The agent still receives it, so never ask for passwords or payment data this way. More: [section 10.3](../../spec/v0.9/hitl-protocol.md#103-input) and [example 8](../../examples/08-multi-step-input.json) with several steps.
 
 ## Several rounds

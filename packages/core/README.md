@@ -34,7 +34,7 @@ const { status, result } = await service.waitForDecision(reviewCase.case_id)
 | `cancelCase(caseId, reason?)` | Withdraws a question |
 | `cases` | Read access to all cases |
 
-Options of `createCase`: `type`, `prompt` and `owner` are required. `context`, `timeoutHours` (24), `defaultAction` (`skip`), `inlineActions` and `previousCaseId` are optional. Pass `inlineActions: []` if the person must see the page.
+Options of `createCase`: `type`, `prompt` and `owner` are required. `context`, `timeoutHours` (24, at most 168), `defaultAction` (`skip`), `inlineActions` and `previousCaseId` are optional. Pass `inlineActions: []` if the person must see the page.
 
 The service keeps cases in the memory of one process and does not identify the person who opens a link. For several processes, or if it matters who decides, build on the functions below and use your own database and sign-in.
 
@@ -42,8 +42,10 @@ The service keeps cases in the memory of one process and does not identify the p
 
 | Function | Purpose |
 |---|---|
-| `generateToken()`, `hashToken()`, `verifyToken()`, `verifyTokenForPurpose()` | 256-bit tokens, stored as SHA-256 hash and compared in constant time. A review token never works as a submit token. |
+| `generateToken()`, `hashToken()`, `verifyToken()` | 256-bit tokens, stored as SHA-256 hash and compared in constant time. Compare each token only with the hash of its own purpose. |
 | `parseSubmission(body, reviewCase, mode)` | Checks a decision from the page (`browser_submit`) or from a button (`inline_submit`), including form fields |
+| `requireAnswerable(reviewCase)` | Refuses a form or list that nobody could answer, before you store the case |
+| `requireOpen(reviewCase)` | Answers 410 or 409 for a closed case |
 | `completeCase(reviewCase, submission)` | Checks deadline and state again and records the decision once |
 | `expireCase()`, `pollCase()`, `isTerminal()` | Deadline, poll answer, final states |
 | `transition()`, `canTransition()`, `VALID_TRANSITIONS`, `TERMINAL_STATES` | The [state machine](https://rotorstar.github.io/hitl-protocol/docs/architecture.html#state-flow) |

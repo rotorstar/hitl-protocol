@@ -55,6 +55,25 @@ describe('creating a case', () => {
     expect(() => service.createCase({ ...confirmation, prompt: 'x'.repeat(501) })).toThrow(/prompt/)
     expect(service.cases.size).toBe(0)
   })
+  it.each([
+    ['a selection without items', { type: 'selection' }, /items/],
+    ['a selection with a numeric id', { type: 'selection', context: { items: [{ id: 1, title: 'One' }] } }, /items/],
+    ['an input without a form', { type: 'input' }, /fields/],
+    ['a field without a label', { type: 'input', context: { form: { fields: [{ key: 'a', type: 'text' }] } } }, /label/],
+    ['a broken pattern', { type: 'input', context: { form: { fields: [{ key: 'a', label: 'A', type: 'text', validation: { pattern: '(' } }] } } }, /regular expression/i],
+    ['no time to answer', { timeoutHours: 0 }, /7 days/],
+    ['more than seven days', { timeoutHours: 169 }, /7 days/],
+    ['a deadline that is not a number', { timeoutHours: Number.NaN }, /7 days/],
+  ] satisfies [string, Partial<NewReview>, RegExp][])('refuses a review that nobody can answer: %s', (_name, change, message) => {
+    expect(() => service.createCase({ ...confirmation, context: {}, ...change })).toThrow(message)
+    expect(service.cases.size).toBe(0)
+  })
+  it.each([[24, '24h'], [168, '168h'], [0.25, 'PT15M']])('writes a timeout of %d hours as %s', (timeoutHours, timeout) => {
+    expect(service.createCase({ ...confirmation, timeoutHours }).hitl.timeout).toBe(timeout)
+  })
+  it('refuses a base address with a path, because its links would not work', () => {
+    expect(() => createReviewService({ name: 'Test', baseUrl: `${BASE}/reviews`, reviewPage: PAGE, authenticateAgent: () => null })).toThrow(/origin/)
+  })
   it('links a follow-up case to its predecessor', () => {
     const first = service.createCase(confirmation).hitl
     expect(service.createCase({ ...confirmation, previousCaseId: first.case_id }).hitl.previous_case_id).toBe(first.case_id)

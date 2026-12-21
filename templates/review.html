@@ -115,7 +115,7 @@ const show = (value) => value !== null && typeof value === 'object' ? JSON.strin
 const readable = (key) => (key.charAt(0).toUpperCase() + key.slice(1)).replaceAll('_', ' ');
 const facts = (entries) => entries.length > 0 && el('dl', {}, ...entries.flatMap(([key, value]) => [el('dt', { textContent: key }), el('dd', { textContent: value })]));
 const factsOf = (object) => facts(Object.entries(object ?? {}).map(([key, value]) => [readable(key), show(value)]));
-const nameOf = (item) => typeof item === 'object' ? item.title ?? item.label ?? item.name ?? item.id : String(item);
+const nameOf = (item) => item?.title ?? item?.label ?? item?.name ?? item?.id ?? show(item);
 
 /* Fields: one builder for form inputs, notes and retry parameters. */
 const INPUT_TYPES = { number: 'number', range: 'range', date: 'date', email: 'email', url: 'url', boolean: 'checkbox' };
@@ -244,17 +244,24 @@ const VIEWS = {
       items.length > 0 && el('ul', {}, ...items.map((item) => el('li', { textContent: nameOf(item) })))));
     return {
       actions: { confirm: 'Confirm', cancel: 'Do not proceed' },
-      collect: (action) => action === 'confirm' && items.length > 0 ? { confirmed_items: items.map((item) => item.id ?? item) } : {},
+      collect: (action) => action === 'confirm' && items.length > 0 ? { confirmed_items: items.map((item) => item?.id ?? item) } : {},
     };
   },
 
   escalation() {
     const { title, summary, details, stack, message } = context.error ?? {};
+    /* Text, numbers and yes/no can be changed here. Anything else is only shown. */
+    const typeOf = (value) => ({ string: String(value).includes('\n') ? 'textarea' : 'text', number: 'number', boolean: 'boolean' })[typeof value];
     const params = Object.entries(context.params ?? {});
-    const fields = params.map(([key, value]) => buildField({ key: `param-${key}`, label: readable(key), type: typeof value === 'number' ? 'number' : 'text', default: show(value), required: true }));
+    const settings = params.filter(([, value]) => typeOf(value)).map(([key, value]) => {
+      const field = buildField({ key: `param-${key}`, label: readable(key), type: typeOf(value), default: value, required: value !== '' });
+      return { key, field, before: field.read() };
+    });
+    const fields = settings.map(({ field }) => field);
+    const fixed = factsOf(Object.fromEntries(params.filter(([, value]) => !typeOf(value))));
     const reason = note('reason', 'Reason');
     content.append(el('section', { className: 'panel problem' }, el('h2', { textContent: title ?? 'Something went wrong' }),
-      summary && el('p', { textContent: summary }), (details ?? stack ?? message) && el('pre', { tabIndex: 0, textContent: details ?? stack ?? message })));
+      summary && el('p', { textContent: summary }), (details ?? stack ?? message) && el('pre', { tabIndex: 0, textContent: details ?? stack ?? message }), fixed));
     if (fields.length > 0) content.append(el('fieldset', {}, el('legend', { textContent: 'Settings for the next try' }), ...fields.map(({ node }) => node)));
     content.append(reason.node);
     return {
@@ -262,8 +269,8 @@ const VIEWS = {
       collect(action) {
         if (action !== 'retry') return withNote('reason', reason);
         if (!allValid(fields)) return null;
-        const changed = params.map(([key, value], i) => [key, value, fields[i].read()]).filter(([, before, after]) => show(before) !== show(after));
-        return withNote('reason', reason, changed.length > 0 ? { modified_params: Object.fromEntries(changed.map(([key, , after]) => [key, after])) } : {});
+        const changed = settings.filter(({ field, before }) => field.read() !== before).map(({ key, field }) => [key, field.read() ?? '']);
+        return withNote('reason', reason, changed.length > 0 ? { modified_params: Object.fromEntries(changed) } : {});
       },
     };
   },

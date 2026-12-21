@@ -10,14 +10,15 @@ import { EventEmitter } from 'node:events'
 import { validateHitlObject } from '@hitl-protocol/schemas/v0.9'
 import type { DefaultAction, DiscoveryResponse, HitlObject, ReviewType } from '@hitl-protocol/schemas/v0.9'
 import { INLINE_ACTIONS, REVIEW_TYPES } from './constants.js'
-import { ReviewError, completeCase, expireCase, isTerminal, parseSubmission, pollCase, serializeReviewData } from './review.js'
+import { ReviewError, completeCase, expireCase, isTerminal, parseSubmission, pollCase, requireAnswerable, requireOpen, serializeReviewData } from './review.js'
 import { transition } from './state-machine.js'
-import { generateToken, hashToken, verifyTokenForPurpose } from './tokens.js'
+import { generateToken, hashToken, verifyToken } from './tokens.js'
 import type { ReviewCase } from './types.js'
 
 const HOUR = 3_600_000
 const SESSION_MS = 8 * HOUR
 const RETENTION_MS = 24 * HOUR
+const MAX_TIMEOUT_HOURS = 7 * 24
 const POLL_INTERVAL_SECONDS = 30
 const POLLS_PER_MINUTE = 60
 const HEARTBEAT_MS = 15_000
@@ -66,7 +67,8 @@ export function acceptedResponse(hitl: HitlObject): Response {
 
 export function createReviewService(options: ReviewServiceOptions): ReviewService {
   const { name, authenticateAgent } = options
-  const baseUrl = options.baseUrl.replace(/\/$/, '')
+  const { origin: baseUrl, pathname } = new URL(options.baseUrl)
+  if (pathname !== '/') throw new TypeError('baseUrl must be an origin without a path, for example https://reviews.example.com.')
   const reviewPage = options.reviewPage.replaceAll('\r\n', '\n')
   const contentSecurityPolicy = policyFor(reviewPage)
   const sessionKey = randomBytes(32)
@@ -90,6 +92,7 @@ export function createReviewService(options: ReviewServiceOptions): ReviewServic
     for (const [id, old] of cases) if (Date.parse(old.expires_at) + RETENTION_MS < now) cases.delete(id)
 
     const { type, prompt, owner, context = {}, timeoutHours = 24, defaultAction = 'skip', inlineActions = INLINE_ACTIONS[type] } = input
+    if (!(timeoutHours > 0 && timeoutHours <= MAX_TIMEOUT_HOURS)) throw new TypeError('Invalid review: timeoutHours must be more than 0 and at most 168 (7 days).')
     const reviewToken = generateToken()
     const submitToken = generateToken()
     const reviewCase: ReviewCase = {
@@ -118,13 +121,14 @@ export function createReviewService(options: ReviewServiceOptions): ReviewServic
       ...(inlineActions.length > 0 && { submit_url: `${api}/submit`, submit_token: submitToken, inline_actions: [...inlineActions] }),
       ...(input.previousCaseId && { previous_case_id: input.previousCaseId }),
       type, prompt, context,
-      timeout: `${timeoutHours}h`,
+      timeout: Number.isInteger(timeoutHours) ? `${timeoutHours}h` : `PT${Math.ceil(timeoutHours * 60)}M`,
       default_action: defaultAction,
       created_at, expires_at,
     }
     if (!validateHitlObject(hitl)) {
       throw new TypeError(`Invalid review: ${validateHitlObject.errors?.map((error) => `${error.instancePath} ${error.message}`).join('; ')}`)
     }
+    requireAnswerable(reviewCase)
     cases.set(case_id, reviewCase)
     return { reviewCase, hitl }
   }
@@ -165,7 +169,7 @@ export function createReviewService(options: ReviewServiceOptions): ReviewServic
     try {
       const rc = findCase(caseId)
       if (token !== null) {
-        if (!verifyTokenForPurpose(token, rc, 'review')) throw new ReviewError('invalid_token', 401, 'This review link is not valid. Ask your agent to send it again.')
+        if (!verifyToken(token, rc.token_hash)) throw new ReviewError('invalid_token', 401, 'This review link is not valid. Ask your agent to send it again.')
         return new Response(null, { status: 303, headers: { ...PRIVATE, Location: `/review/${caseId}`, 'Set-Cookie': sessionCookie(rc) } })
       }
       requireSession(request, rc)
@@ -183,7 +187,7 @@ export function createReviewService(options: ReviewServiceOptions): ReviewServic
 
   async function respond(request: Request, caseId: string): Promise<Response> {
     const site = request.headers.get('sec-fetch-site')
-    const sameOrigin = site ? site === 'same-origin' : request.headers.get('origin') === new URL(baseUrl).origin
+    const sameOrigin = site ? site === 'same-origin' : request.headers.get('origin') === baseUrl
     if (!sameOrigin) throw new ReviewError('cross_site_request', 403, 'Decisions are accepted only from the review page.')
     const rc = findCase(caseId)
     requireSession(request, rc)
@@ -195,13 +199,14 @@ export function createReviewService(options: ReviewServiceOptions): ReviewServic
   async function submit(request: Request, caseId: string): Promise<Response> {
     const rc = findCase(caseId)
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1]
-    if (!token || !verifyTokenForPurpose(token, rc, 'submit')) throw new ReviewError('invalid_token', 401, 'Invalid submit token.', { 'WWW-Authenticate': 'Bearer' })
+    if (!token || !verifyToken(token, rc.submit_token_hash)) throw new ReviewError('invalid_token', 401, 'Invalid submit token.', { 'WWW-Authenticate': 'Bearer' })
     return decide(request, rc, 'inline_submit')
   }
 
   async function decide(request: Request, rc: ReviewCase, mode: 'browser_submit' | 'inline_submit'): Promise<Response> {
     const { case_id } = rc
     try {
+      requireOpen(rc, notify)
       completeCase(rc, parseSubmission(await readJson(request), rc, mode), notify)
     } catch (error) {
       if (!(error instanceof ReviewError)) throw error
@@ -221,7 +226,8 @@ export function createReviewService(options: ReviewServiceOptions): ReviewServic
       throw new ReviewError('rate_limited', 429, `Too many requests. Retry in ${retryAfter} seconds.`, { ...limits, 'Retry-After': retryAfter })
     }
     const headers = { ...limits, ETag: rc.etag, 'Retry-After': String(POLL_INTERVAL_SECONDS) }
-    if (request.headers.get('if-none-match') === rc.etag) return new Response(null, { status: 304, headers: { ...PRIVATE, ...headers } })
+    // The header may list several versions, and proxies mark them as weak (W/).
+    if (request.headers.get('if-none-match')?.includes(rc.etag)) return new Response(null, { status: 304, headers: { ...PRIVATE, ...headers } })
     return json(pollCase(rc), 200, headers)
   }
 

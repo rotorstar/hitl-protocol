@@ -108,6 +108,23 @@ test('input: errors beside the field, masked value and a conditional field', asy
   await expectSent(page, agent, hitl, { action: 'submit', data: { salary_expectation: 65000, start_date: '2027-02-01', work_auth: 'citizen' } })
 })
 
+test('escalation: keeps the type of a setting and leaves the others alone', async ({ page }) => {
+  const params = { retries: 3, verbose: true, region: '', script: 'a\nb', limits: { cpu: 2 } }
+  const sent = await openWith(page, { type: 'escalation', context: { params } })
+  await expect(page.getByText('{"cpu":2}')).toBeVisible()
+  await page.getByLabel('Verbose').uncheck()
+  await page.getByLabel('Retries').fill('5')
+  await press(page, 'Try again')
+  await expect.poll(() => sent).toEqual([{ action: 'retry', data: { modified_params: { retries: 5, verbose: false } } }])
+})
+
+test('confirmation: shows any kind of item', async ({ page }) => {
+  const sent = await openWith(page, { type: 'confirmation', context: { items: [{ id: 'a', label: 'First' }, 'Second', 3, null] } })
+  await expect(page.getByRole('listitem')).toHaveText(['First', 'Second', '3', 'null'])
+  await press(page, 'Confirm')
+  await expect.poll(() => sent).toEqual([{ action: 'confirm', data: { confirmed_items: ['a', 'Second', 3, null] } }])
+})
+
 /** The page alone, with data the demo samples do not contain. */
 async function openWith(page, data, answer = { status: 200, json: {} }) {
   const url = '/review/fixture'

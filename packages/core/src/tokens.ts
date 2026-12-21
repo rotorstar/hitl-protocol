@@ -6,7 +6,6 @@
 
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 
-import type { ReviewCase } from './types.js'
 
 /** Generate a cryptographically random base64url token (256 bits). */
 export function generateToken(): string {
@@ -23,15 +22,4 @@ export function verifyToken(token: string, storedHash: Buffer): boolean {
   const candidate = hashToken(token)
   if (candidate.length !== storedHash.length) return false
   return timingSafeEqual(candidate, storedHash)
-}
-
-/** Verify a token for a specific purpose (review or submit). */
-export function verifyTokenForPurpose(
-  token: string,
-  rc: ReviewCase,
-  purpose: 'review' | 'submit',
-): boolean {
-  if (purpose === 'review') return verifyToken(token, rc.token_hash)
-  if (purpose === 'submit') return rc.submit_token_hash ? verifyToken(token, rc.submit_token_hash) : false
-  return false
 }

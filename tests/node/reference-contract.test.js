@@ -101,6 +101,9 @@ describe.each(Object.entries(ADAPTERS))('%s', (_name, load) => {
     expect((await submit(hitl, inline(), new URL(hitl.review_url).searchParams.get('token'))).status).toBe(401);
     const statuses = (await Promise.all([submit(hitl), submit(hitl, inline('cancel')), submit(hitl)])).map(({ status }) => status);
     expect(statuses.toSorted()).toEqual([200, 409, 409]);
+    const late = await submit(hitl, { action: 'unknown' });
+    expect(late.status, 'a closed review answers 409, whatever the body contains').toBe(409);
+    expect(await late.json()).toMatchObject({ error: 'duplicate_submission', case_id: hitl.case_id });
     const poll = await (await fetch(hitl.poll_url, { headers: AGENT })).json();
     expectValid(validatePollResponse, poll);
     expect(poll).not.toHaveProperty('responded_by');
@@ -118,8 +121,10 @@ describe.each(Object.entries(ADAPTERS))('%s', (_name, load) => {
     const first = await fetch(hitl.poll_url, { headers: AGENT });
     expect(first.headers.get('cache-control')).toBe('no-store');
     expect(Number(first.headers.get('retry-after'))).toBeGreaterThan(0);
-    const again = await fetch(hitl.poll_url, { headers: { ...AGENT, 'if-none-match': first.headers.get('etag') } });
-    expect(again.status).toBe(304);
+    const etag = first.headers.get('etag');
+    for (const known of [etag, `W/${etag}`, `"older", ${etag}`]) {
+      expect((await fetch(hitl.poll_url, { headers: { ...AGENT, 'if-none-match': known } })).status, known).toBe(304);
+    }
   });
 
   it('streams the decision and closes the stream', async () => {

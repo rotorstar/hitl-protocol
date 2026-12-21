@@ -10,7 +10,6 @@ this process, are lost on restart, and reviewers are not signed in.
 
 import asyncio
 import base64
-import copy
 import hashlib
 import hmac
 import json
@@ -30,7 +29,7 @@ from starlette.exceptions import HTTPException
 
 ROOT = Path(__file__).parents[3]
 PORT = int(os.environ.get("PORT", "3458"))
-BASE_URL = os.environ.get("BASE_URL", f"http://localhost:{PORT}")
+BASE_URL = os.environ.get("BASE_URL", f"http://localhost:{PORT}").rstrip("/")
 AGENT_KEY = os.environ.get("HITL_AGENT_KEY") or secrets.token_urlsafe(32)
 SESSION_KEY = secrets.token_bytes(32)
 SESSION_SECONDS = 8 * 3600
@@ -59,8 +58,8 @@ TRANSITIONS = {
 
 
 class ReviewError(Exception):
-    def __init__(self, status: int, code: str, message: str, headers: dict[str, str] | None = None, **details: str):
-        self.status, self.body, self.headers = status, {"error": code, "message": message, **details}, headers
+    def __init__(self, status: int, code: str, message: str, headers: dict[str, str] | None = None):
+        self.status, self.body, self.headers = status, {"error": code, "message": message}, headers
 
 
 # Cases
@@ -107,14 +106,18 @@ class Case:
         if self.status not in TERMINAL and datetime.now(timezone.utc) >= self.expires_at:
             self.transition("expired")
 
-    def complete(self, decision: dict[str, Any]) -> None:
-        """No await between the final check and the change, so exactly one decision wins."""
+    def require_open(self) -> None:
+        """A closed case answers 410 or 409, whatever a late decision contains."""
         self.expire()
         if self.status == "expired":
-            raise ReviewError(410, "case_expired", "This review case has expired.", case_id=self.id)
+            raise ReviewError(410, "case_expired", "This review case has expired.")
         if self.status in TERMINAL:
-            raise ReviewError(409, "duplicate_submission", "This review case is no longer accepting responses.", case_id=self.id)
-        self.decision = copy.deepcopy(decision)
+            raise ReviewError(409, "duplicate_submission", "This review case is no longer accepting responses.")
+
+    def complete(self, decision: dict[str, Any]) -> None:
+        """No await between the final check and the change, so exactly one decision wins."""
+        self.require_open()
+        self.decision = decision
         self.transition("completed")
 
     def poll(self) -> dict[str, Any]:
@@ -195,28 +198,28 @@ def data_schema(case: Case, data: dict[str, Any]) -> dict[str, Any]:
 
 def parse_decision(body: Any, case: Case, inline: bool) -> dict[str, Any]:
     if not isinstance(body, dict) or not isinstance(body.get("action"), str) or not isinstance(body.get("data", {}), dict):
-        raise ReviewError(400, "invalid_submission", "Expected an action string and an optional data object.", case_id=case.id)
+        raise ReviewError(400, "invalid_submission", "Expected an action string and an optional data object.")
     context: dict[str, Any] = {"mode": "browser_submit"}
     if inline:
         if not INLINE_REQUEST.is_valid(body):
-            raise ReviewError(400, "invalid_submission", "Invalid inline submission.", case_id=case.id)
+            raise ReviewError(400, "invalid_submission", "Invalid inline submission.")
         if body.get("verification_evidence"):
-            raise ReviewError(400, "unsupported_verification", "This service does not verify external evidence.", case_id=case.id)
+            raise ReviewError(400, "unsupported_verification", "This service does not verify external evidence.")
         if body["action"] not in case.inline_actions:
-            raise ReviewError(403, "action_not_inline", "Use the original HITL review URL for this action.", case_id=case.id)
+            raise ReviewError(403, "action_not_inline", "Use the original HITL review URL for this action.")
         context = {"mode": "inline_submit", "submitted_via": body["submitted_via"], "submitted_by": body["submitted_by"]}
     elif body.keys() - {"action", "data"}:
-        raise ReviewError(400, "invalid_submission", "Browser submissions contain only action and data.", case_id=case.id)
+        raise ReviewError(400, "invalid_submission", "Browser submissions contain only action and data.")
     if body["action"] not in ACTIONS[case.type]:
-        raise ReviewError(400, "invalid_action", "Unknown action for this review type.", case_id=case.id)
+        raise ReviewError(400, "invalid_action", "Unknown action for this review type.")
     data = body.get("data", {})
     try:
         problem = next(Draft202012Validator(data_schema(case, data), format_checker=FormatChecker()).iter_errors(data), None)
     except TypeError:  # a condition compared a number with text
-        raise ReviewError(400, "invalid_data", "The submitted data has the wrong type.", case_id=case.id) from None
+        raise ReviewError(400, "invalid_data", "The submitted data has the wrong type.") from None
     if problem:
         name = ".".join(str(part) for part in problem.absolute_path) or "data"
-        raise ReviewError(400, "invalid_data", f"Check the submitted value: {name}.", case_id=case.id)
+        raise ReviewError(400, "invalid_data", f"Check the submitted value: {name}.")
     return {"result": {"action": body["action"], "data": data}, "submission_context": context}
 
 
@@ -227,8 +230,10 @@ async def read_json(request: Request) -> Any:
         if len(body) > MAX_BODY_BYTES:
             raise ReviewError(413, "payload_too_large", "The submission is too large.")
     try:
-        return json.loads(body)
-    except ValueError:
+        value = json.loads(body)
+        json.dumps(value, allow_nan=False, ensure_ascii=False).encode()  # refuses NaN, 1e999 and broken text, which no answer could contain
+        return value
+    except (ValueError, RecursionError):
         raise ReviewError(400, "invalid_json", "Expected a JSON body.") from None
 
 
@@ -374,7 +379,12 @@ async def show_review(case_id: str, request: Request, token: str | None = None):
 
 
 async def decide(request: Request, case: Case, inline: bool) -> dict[str, Any]:
-    case.complete(parse_decision(await read_json(request), case, inline))
+    try:
+        case.require_open()
+        case.complete(parse_decision(await read_json(request), case, inline))
+    except ReviewError as error:
+        error.body["case_id"] = case.id
+        raise
     return {"status": "completed", "case_id": case.id, "completed_at": case.times["completed_at"]}
 
 
@@ -408,7 +418,8 @@ async def poll_status(case_id: str, request: Request):
         retry_after = str(int(reset - now) + 1)
         raise ReviewError(429, "rate_limited", f"Too many requests. Retry in {retry_after} seconds.", headers | {"Retry-After": retry_after})
     headers |= {"ETag": case.etag, "Retry-After": "30"}
-    if request.headers.get("if-none-match") == case.etag:
+    # The header may list several versions, and proxies mark them as weak (W/).
+    if case.etag in request.headers.get("if-none-match", ""):
         return Response(status_code=304, headers=headers)
     return JSONResponse(case.poll(), headers=headers)
 
