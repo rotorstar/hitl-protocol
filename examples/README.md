@@ -1,6 +1,6 @@
 # HITL Protocol Examples
 
-Complete end-to-end examples demonstrating every review type, transport pattern, and the new v0.8 proof-of-human verification layer.
+End-to-end examples for HITL Protocol v0.9: every review type, inline submit, embedded review pages and proof-of-human verification.
 
 ## Examples
 
@@ -18,7 +18,7 @@ Complete end-to-end examples demonstrating every review type, transport pattern,
 | 10 | [`10-inline-escalation.json`](10-inline-escalation.json) | Escalation (Inline) | Native 3-button recovery flow in Slack |
 | 11 | [`11-hybrid-approval.json`](11-hybrid-approval.json) | Approval (Hybrid) | Approve/reject inline; edit still requires browser review |
 | 12 | [`12-embedded-selection.json`](12-embedded-selection.json) | Selection (Embedded) | Telegram Mini App WebView with URL fallback |
-| 13 | [`13-quality-improvement-loop.json`](13-quality-improvement-loop.json) | Quality Loop | Service returns `improvement_suggestions` for enrichment cycles |
+| 13 | [`13-quality-improvement-loop.json`](13-quality-improvement-loop.json) | None (service pattern) | Service returns its own `improvement_suggestions` field. The field is not part of the protocol. |
 | 14 | [`14-inline-proof-of-human.json`](14-inline-proof-of-human.json) | Confirmation (Inline + PoH) | Inline submit succeeds with `verification_evidence` and normalized `verification_result` |
 | 15 | [`15-step-up-verification.json`](15-step-up-verification.json) | Confirmation (Step-Up) | Inline path requires PoH and falls back to browser review |
 | 16 | [`16-browser-verified-approval.json`](16-browser-verified-approval.json) | Approval (Browser + PoH) | High-stakes browser flow verifies proof on the service-hosted review surface |
@@ -29,7 +29,7 @@ Most examples follow this structure:
 
 ```json
 {
-  "_comment": "HITL Protocol v0.8 — Example: [description]",
+  "_comment": "HITL Protocol v0.9 — Example: [description]",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "Human-readable scenario description",
   "steps": [
@@ -55,7 +55,7 @@ Most examples follow this structure:
 
 `07-well-known-hitl.json` is a discovery document example rather than a review flow.
 
-## v0.8 Verification Examples
+## Verification Examples
 
 - Example 14 shows low-risk inline submit with `verification_policy`, relayed `verification_evidence`, and normalized `submission_context.verification_result`.
 - Example 15 shows the agent preflight rule and the 403 `verification_required` fallback pattern.
@@ -63,11 +63,10 @@ Most examples follow this structure:
 
 ## Validation
 
-All HITL objects in these examples validate against [`../schemas/hitl-object.schema.json`](../schemas/hitl-object.schema.json). Poll responses validate against [`../schemas/poll-response.schema.json`](../schemas/poll-response.schema.json). Inline submit examples also validate against [`../schemas/submit-request.schema.json`](../schemas/submit-request.schema.json). The discovery example validates against [`../schemas/discovery-response.schema.json`](../schemas/discovery-response.schema.json).
+A test checks every protocol message in these files, in the [OpenAPI document](../schemas/openapi.yaml) and in the [specification](../spec/v0.9/hitl-protocol.md) against the [v0.9 schemas](../schemas/README.md):
 
 ```bash
-pnpm --dir tests/node test
-pytest -v tests/python/test_schema.py
+pnpm --filter hitl-tests-node test
 ```
 
 ## Quick Reference

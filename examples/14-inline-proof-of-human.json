@@ -1,5 +1,5 @@
 {
-  "_comment": "HITL Protocol v0.8 — Example: Inline Confirmation with Proof of Human",
+  "_comment": "HITL Protocol v0.9 — Example: Inline Confirmation with Proof of Human",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "A low-risk newsletter workflow allows inline confirmation in Telegram, but the service requires proof_of_human for inline_submit. The agent relays World ID evidence from a human-controlled proof flow and the service returns a normalized verification_result in the poll response.",
   "steps": [
@@ -16,7 +16,7 @@
           "status": "human_input_required",
           "message": "Confirm sending the newsletter to 2,438 subscribers.",
           "hitl": {
-            "spec_version": "0.8",
+            "spec_version": "0.9",
             "case_id": "review_newsletter_c1d2e3f4",
             "review_url": "https://mailer.example/review/newsletter_c1d2e3f4?token=Q1wE3rT5yU7iO9pA2sD4fG6hJ8kL0zX2cV4bN6m",
             "poll_url": "https://api.mailer.example/v1/reviews/newsletter_c1d2e3f4/status",

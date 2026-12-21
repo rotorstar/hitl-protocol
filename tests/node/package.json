@@ -9,8 +9,7 @@
     "@hitl-protocol/schemas": "workspace:*",
     "@hono/node-server": "2.1.13",
     "@modelcontextprotocol/client": "2.6.0",
-    "ajv": "8.20.0",
-    "ajv-formats": "3.0.1",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

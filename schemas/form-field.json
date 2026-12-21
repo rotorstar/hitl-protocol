@@ -1,1 +1,1 @@
-form-field.schema.json
+{ "$ref": "form-field.schema.json" }

@@ -101,4 +101,9 @@ const document = {
     },
   },
 }
+for (const methods of Object.values(document.paths)) for (const [method, route] of Object.entries(methods)) {
+  // "prepareBooking" becomes "Prepare booking".
+  const words = route.operationId.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)
+  methods[method] = { summary: words[0].toUpperCase() + words.slice(1), ...route }
+}
 artifact('openapi.json', document)

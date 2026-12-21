@@ -8,7 +8,7 @@
 
 The HITL Protocol defines a standard mechanism for any service to request structured human input during an autonomous agent's workflow. When a service needs a human decision — approval, selection, data entry, confirmation, or escalation — it returns an HTTP 202 response containing a `hitl` object with a review URL. The agent forwards this URL to the human via their preferred channel (Telegram, Slack, WhatsApp, CLI). The human opens the URL in a browser, interacts with a rich responsive UI, and submits their decision. The agent retrieves the result by polling a status endpoint.
 
-HITL Protocol is to human decisions what OAuth is to authentication: a standardized three-party flow between Agent, Service, and Human.
+HITL Protocol is to human decisions what OAuth is to delegated access: a standardized three-party flow between Agent, Service, and Human.
 
 ---
 
@@ -31,9 +31,11 @@ Before 1.0, each minor draft may change normative semantics. Clients MUST valida
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 0.9 | 2026-12-21 | Corrections without new requirements: removed contradictions about `submit_token` in messaging payloads, timeout defaults, the respond path, `cancelled` and `verification_result`; updated MCP facts. |
 | 0.9 | 2026-10-06 | Explicit reviewer authentication, case ownership, immutable decisions, direct completion, schema-derived public types, and optional Agent Access profile. |
 | 0.8 | 2026-03-26 | Optional Verification Evidence extension (`verification_policy`, `verification_evidence`, `submission_context`, `verification_result`), PoH-first provider-agnostic core, Agent Auth composition appendix, World ID 4.x appendix. |
-| 0.7 | 2026-02-23 | Inline Submit extension (`submit_url`, `submit_token`, `inline_actions`), Channel-Native Rendering guidance, Inline Submit Security considerations. |
+| 0.7 | 2026-02-24 | Plain HTTP allowed for local development only, `case_id` in the 403 response of inline submit, optional surface interoperability profile. |
+| 0.6 | 2026-02-23 | Inline Submit extension (`submit_url`, `submit_token`, `inline_actions`), Channel-Native Rendering guidance, Inline Submit Security considerations. |
 | 0.5 | 2026-02-22 | Initial public draft. HTTP 202 flow, 5 review types, poll/SSE/callback, signed URLs, SKILL.md extension, json-render recommendation. |
 
 ---
@@ -42,7 +44,7 @@ Before 1.0, each minor draft may change normative semantics. Clients MUST valida
 
 ### The Gap
 
-Four standards define the autonomous agent ecosystem:
+These standards shape the autonomous agent ecosystem:
 
 | Standard | What it solves |
 |----------|---------------|
@@ -223,7 +225,7 @@ A service MUST NOT return HTTP 202 for:
 | `context` | object | OPTIONAL | Arbitrary key-value pairs providing additional context about the review. Not processed by the agent — for human consumption on the review page. |
 | `reminder_at` | string (ISO 8601) \| string[] | OPTIONAL | When reminder(s) should be sent to the human. A single timestamp or an array of timestamps. The agent SHOULD re-send the review URL when a reminder timestamp is reached and the case is still `pending` or `opened`. |
 | `previous_case_id` | string | OPTIONAL | Links this case to a prior case in a multi-round review chain. Enables agents to reconstruct the full review history. See Section 15.3 for an example. |
-| `submit_url` | string (URL) | OPTIONAL | API endpoint where the agent MAY submit simple responses on behalf of the human, without requiring them to visit the `review_url`. See Section 7.5. MUST be HTTPS. |
+| `submit_url` | string (URL) | OPTIONAL | API endpoint where the agent MAY submit simple responses on behalf of the human, without requiring them to visit the `review_url`. See Section 7.5. MUST be HTTPS, except for local development (Section 13.3). |
 | `submit_token` | string | OPTIONAL | Opaque bearer token for authenticating agent submissions via `submit_url`. MUST be present when `submit_url` is present. Service stores only the SHA-256 hash. Separate from the review URL token. |
 | `inline_actions` | string[] | OPTIONAL | Actions that may be submitted via `submit_url` without the human visiting the `review_url`. When omitted and `submit_url` is present, ALL actions for the review type are permitted. When present, only listed actions are accepted; others return HTTP 403. |
 | `verification_policy` | object | OPTIONAL | Service-declared verification requirements for proof_of_human evidence. See Section 7.6. |
@@ -245,7 +247,7 @@ An agent MUST NOT:
 
 ### Requesting a Callback
 
-If the agent has a publicly reachable endpoint and prefers real-time notification over polling, it MAY include a `callback_url` in the original API request:
+If the agent has a publicly reachable endpoint and prefers real-time notification over polling, it MAY include a `hitl_callback_url` in the original API request. The service echoes it as `hitl.callback_url`:
 
 ```json
 POST /api/v1/search
@@ -349,7 +351,7 @@ When a service supports inline submit, it includes three additional fields in th
 
 **Field constraints:**
 
-- `submit_url` MUST be HTTPS.
+- `submit_url` MUST be HTTPS, except for local development (Section 13.3).
 - `submit_token` MUST be present whenever `submit_url` is present.
 - `submit_token` MUST be different from the review URL token. The review token grants case access to a browser; it does not authenticate a named human. The submit token authenticates the agent's programmatic submission. Additional reviewer identity and authorization checks apply when required by the case policy.
 - `submit_token` follows the same generation and storage pattern as the review URL token: `randomBytes(32).toString('base64url')` → 43 characters, SHA-256 hash stored server-side.
@@ -406,7 +408,7 @@ The 403 response SHOULD include `case_id`. It MAY include `review_url` as a conv
 
 ### Relationship to Existing Response Endpoint
 
-The `submit_url` MAY point to the same endpoint path as the browser-based respond endpoint (`/reviews/{caseId}/respond`). The service distinguishes case-scoped browser access from agent submissions authenticated through `Authorization: Bearer`. Each path MUST enforce its own token/session purpose, verification policy, and reviewer authorization requirements; cookie-authenticated mutations additionally require CSRF protection.
+The `submit_url` MAY point to the same endpoint path as the browser-based respond endpoint (`/review/{caseId}/respond`). The service then distinguishes case-scoped browser access from agent submissions authenticated through `Authorization: Bearer`. Each path MUST enforce its own token/session purpose, verification policy, and reviewer authorization requirements; cookie-authenticated mutations additionally require CSRF protection.
 
 Services implementing dual-auth on the respond endpoint:
 
@@ -536,7 +538,7 @@ Normative rules:
 
 ### Submission Context And Verification Result
 
-When verification was required or presented, the completed poll response SHOULD include `submission_context.verification_result`:
+When verification was required or presented, the completed poll response includes `submission_context.verification_result`:
 
 ```json
 {
@@ -623,9 +625,9 @@ Different messaging platforms have different capabilities for native interactive
 
 **Discord:** The `custom_id` field allows up to 100 characters, sufficient for most `case_id` values. Agents MAY encode the full `case_id` and `action` directly in the `custom_id` (e.g., `hitl:review_abc123:confirm`).
 
-**Slack:** The button `value` field allows up to 2000 characters. Agents MAY include the full `case_id`, `submit_url`, and `submit_token` directly in the value as JSON, eliminating the need for a mapping table.
+**Slack:** The button `value` field allows up to 2000 characters. Agents MAY include the full `case_id` and `action` in the value. The `submit_token` stays in the agent-side mapping table (see Section 13.8).
 
-**Microsoft Teams:** Adaptive Cards support unbounded JSON in `Action.Submit` data payloads. Agents MAY include all HITL metadata directly in the card action data.
+**Microsoft Teams:** Adaptive Cards support unbounded JSON in `Action.Submit` data payloads. Agents MAY include the full `case_id` and `action` in the card action data. The `submit_token` stays in the agent-side mapping table (see Section 13.8).
 
 ---
 
@@ -747,7 +749,7 @@ Indicates the human is actively interacting with the review page (e.g., filling 
   "status": "cancelled",
   "case_id": "review_abc123def456",
   "cancelled_at": "2026-02-20T10:05:00Z",
-  "reason": "User clicked cancel"
+  "reason": "The request is no longer needed"
 }
 ```
 
@@ -759,18 +761,20 @@ stateDiagram-v2
     pending --> opened: Authorized reviewer opens review URL
     pending --> completed: Response accepted (optional intermediate states)
     pending --> expired: Timeout reached
-    pending --> cancelled: Human clicks cancel
+    pending --> cancelled: Case withdrawn before a decision
     opened --> in_progress: Human starts interacting
     opened --> completed: Human submits response
     opened --> expired: Timeout reached
-    opened --> cancelled: Human clicks cancel
+    opened --> cancelled: Case withdrawn before a decision
     in_progress --> completed: Human submits response
     in_progress --> expired: Timeout reached
-    in_progress --> cancelled: Human clicks cancel
+    in_progress --> cancelled: Case withdrawn before a decision
     completed --> [*]
     expired --> [*]
     cancelled --> [*]
 ```
+
+The state `cancelled` means that the case was withdrawn before a decision. Choosing the action `cancel` in a confirmation review is a decision, so that case is `completed`.
 
 All terminal states (`completed`, `expired`, `cancelled`) are final. A case MUST NOT transition out of a terminal state. The intermediate states `opened` and `in_progress` are OPTIONAL — services that do not track page-open or interaction events MAY transition directly from `pending` to any terminal state.
 
@@ -787,7 +791,7 @@ An expired case and its `default_action` record a timeout policy, not a human de
 | `expires_at` | string (ISO 8601) | OPTIONAL | When the case will expire; SHOULD be supplied for nonterminal cases |
 | `completed_at` | string (ISO 8601) | When completed | When the human submitted their response |
 | `expired_at` | string (ISO 8601) | When expired | When the case expired |
-| `cancelled_at` | string (ISO 8601) | When cancelled | When the human cancelled |
+| `cancelled_at` | string (ISO 8601) | When cancelled | When the case was withdrawn |
 | `result` | object | When completed | The human's response (see below) |
 | `result.action` | string | When completed | The accepted review-type action, including `approve`, `reject`, `edit`, `submit`, `select`, `confirm`, `cancel`, `retry`, `skip`, `abort`, or a defined custom action |
 | `result.data` | object | OPTIONAL | Structured data from the review (type-dependent, see Section 10) |
@@ -849,7 +853,7 @@ event: review.expired
 data: {"case_id":"review_abc123","expired_at":"2026-02-21T10:00:00Z","default_action":"skip"}
 
 event: review.cancelled
-data: {"case_id":"review_abc123","cancelled_at":"2026-02-20T10:05:00Z","reason":"User clicked cancel"}
+data: {"case_id":"review_abc123","cancelled_at":"2026-02-20T10:05:00Z","reason":"The request is no longer needed"}
 
 event: review.reminder
 data: {"case_id":"review_abc123","reminder_at":"2026-02-20T22:00:00Z","message":"Review expires in 12 hours"}
@@ -864,7 +868,7 @@ data: {"case_id":"review_abc123","reminder_at":"2026-02-20T22:00:00Z","message":
 | `review.reminder` | Reminder timestamp reached (case still pending/opened) | `case_id`, `reminder_at`, `message` |
 | `review.completed` | Human submits their response | `case_id`, `completed_at`, `result` |
 | `review.expired` | Review case times out | `case_id`, `expired_at`, `default_action` |
-| `review.cancelled` | Human cancels the review | `case_id`, `cancelled_at`, `reason` |
+| `review.cancelled` | Case withdrawn before a decision | `case_id`, `cancelled_at`, `reason` |
 
 ### Reconnection
 
@@ -936,7 +940,7 @@ X-HITL-Signature: sha256=<hmac_hex>
 |-------|------|
 | `review.completed` | Human submitted a response |
 | `review.expired` | Review case timed out |
-| `review.cancelled` | Human cancelled the review |
+| `review.cancelled` | Case withdrawn before a decision |
 
 ### Signature Verification
 
@@ -1191,6 +1195,7 @@ Fields MAY include a `conditional` property to control visibility based on anoth
 ```json
 {
   "key": "salary_range",
+  "label": "Salary range",
   "type": "range",
   "conditional": {
     "field": "employment_type",
@@ -1434,8 +1439,8 @@ When this service returns HTTP 202 with a `hitl` object:
 
 1. Extract `hitl.review_url` from the response
 2. Send the URL to the user with `hitl.prompt` as context
-3. Poll `hitl.poll_url` until status is `completed` or `expired`
-4. Use `result.data` for next steps
+3. Poll `hitl.poll_url` until status is `completed`, `expired`, or `cancelled`
+4. Only when `completed`: use `result.action` and `result.data` for next steps
 ```
 
 This section is consumed by the agent's LLM to understand the HITL flow. It follows the Agent Skills Standard pattern of providing step-by-step instructions in the body.
@@ -1482,7 +1487,7 @@ flowchart TD
 
 #### 13.3 HTTPS Only
 
-- All URLs (review, poll, callback) MUST use HTTPS in production.
+- All URLs (review, poll, submit, events, callback) MUST use HTTPS in production.
 - For local development only, `http://localhost` and `http://127.0.0.1` MAY be used.
 - Services MUST NOT accept plain HTTP for non-local HITL endpoints.
 - Clients MUST validate service-provided endpoint URLs against their trusted service configuration before sending credentials. A response, redirect, `default_ref`, or signature-key URL MUST NOT by itself authorize credential disclosure or access to a different origin or internal network.
@@ -1564,7 +1569,7 @@ Inline submit introduces a new submission path with a different security profile
 4. **Identity verification.** A claimed `submitted_by.platform_user_id`, even when it matches a registered identity, MUST NOT be treated as proof that this person responded. Services claiming verified identity or interaction MUST verify independent authenticated evidence and its binding to the permitted reviewer, case and action. Missing required verification MUST fail closed or use the authenticated browser flow.
 5. **Token isolation.** The `submit_token` is separate from the review URL token. Compromise of one does not compromise the other. Both follow the SHA-256 hash storage pattern.
 
-**Threat: Token leakage via callback data.** Agents MUST NOT include the `submit_token` in messaging platform callback data (e.g., Telegram's `callback_data`, Discord's `custom_id`). These values transit through the messaging platform's servers and could be logged. The `submit_token` MUST be stored only on the agent side and never transmitted through third-party infrastructure.
+**Threat: Token leakage via callback data.** Agents MUST NOT include the `submit_token` in messaging platform callback data (e.g., Telegram's `callback_data`, Discord's `custom_id`, Slack's button `value`, Teams' `Action.Submit` data). These values transit through the messaging platform's servers and could be logged. The `submit_token` MUST be stored only on the agent side and never transmitted through third-party infrastructure.
 
 **Recommendation for high-stakes services:** Omit `submit_url` entirely and require the full browser-based review experience. For medium-stakes services, include `submit_url` with a restrictive `inline_actions` list. For low-stakes services (e.g., simple confirmations, non-destructive actions), allow all actions inline.
 
@@ -1622,12 +1627,12 @@ A service implementing both A2A and HITL can use A2A's `input-required` state to
 
 ### 14.2 MCP (Model Context Protocol)
 
-MCP's Elicitation feature exists in two modes (since spec revision 2025-11-25):
+MCP's Elicitation feature has two modes since spec revision 2025-11-25:
 
 - **Form mode** lets a server request flat, primitive-typed input (string, number, boolean, enum) rendered inline by the MCP client.
 - **URL mode** lets a server direct the user to an external URL for an out-of-band interaction.
 
-The delivery mechanism differs by MCP revision. In **2025-11-25** (current stable), elicitation is a server-initiated request (`elicitation/create`) with an `elicitationId` and an optional `notifications/elicitation/complete` notification. The **2026-07-28** revision (release candidate at the time of writing) removes server-initiated requests: elicitation payloads ride in the *result* of the client's own call (`resultType: "input_required"`, Multi Round-Trip Requests / SEP-2322), the client re-issues the original call with an opaque `requestState`, and long-running work — explicitly including human approval gates — moves to the official **Tasks extension** (`io.modelcontextprotocol/tasks`, SEP-2663) with a native `input_required` status and `tasks/get` polling.
+The delivery mechanism differs by MCP revision. In **2025-11-25**, elicitation is a server-initiated request (`elicitation/create`) with an `elicitationId` and an optional `notifications/elicitation/complete` notification. The current **2026-07-28** revision removes server-initiated requests: elicitation payloads ride in the *result* of the client's own call (`resultType: "input_required"`, Multi Round-Trip Requests / SEP-2322), the client re-issues the original call with an opaque `requestState`, and long-running work — explicitly including human approval gates — moves to the official **Tasks extension** (`io.modelcontextprotocol/tasks`, SEP-2663) with a native `input_required` status and `tasks/get` polling.
 
 HITL Protocol is complementary to all of these — and URL mode remains the natural delivery channel for HITL cases inside MCP:
 
@@ -1990,14 +1995,14 @@ The `submitReview` action MUST POST to `POST /review/{caseId}/respond` with the 
 
 | Feature | HITL Protocol | AG-UI (CopilotKit) | A2UI (Google) | Adaptive Cards | Slack Block Kit | MCP Elicitation | CHEQ (IETF) |
 |---------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **URL-based delivery** | Yes (core) | No (embedded) | No (embedded) | Yes (self-host) | No (Slack only) | No (inline) | Yes |
-| **Open standard** | Apache 2.0 | MIT | Apache 2.0 | MIT | Proprietary | MIT | IETF Draft |
-| **Rich forms** | Via renderer | Via frontend app | 18 components | 6 input types | Blocks | Primitives only | Confirm only |
+| **URL-based delivery** | Yes (core) | No (embedded) | No (embedded) | Yes (self-host) | No (Slack only) | Yes (URL mode) | Yes |
+| **Open standard** | Apache 2.0 | MIT | Apache 2.0 | MIT | Proprietary | MIT | IETF Draft (expired) |
+| **Rich forms** | Via renderer | Via frontend app | 18 components | 6 input types | Blocks | Primitives only (form mode) | Confirm only |
 | **Server callback** | Yes (poll + SSE + webhook) | SSE events (core) | Events | Manual | Yes (response_url) | Synchronous | Opaque token + SHA-256 |
 | **AI-generatable** | Yes (JSON) | Yes (events) | Yes (JSON) | Yes (JSON) | Yes (JSON) | N/A | No |
 | **Platform lock-in** | None | Frontend app required | None | None | Slack | AI client | None |
 | **Mobile support** | Browser (any) | In-app only | Client-dependent | Browser/Teams | Slack app | AI client | Browser |
-| **Async (hours/days)** | Yes (poll/SSE) | No (real-time session) | No (session) | No | No | No (blocks) | Yes |
+| **Async (hours/days)** | Yes (poll/SSE) | No (real-time session) | No (session) | No | No | Via Tasks extension | Yes |
 | **Crypto signing** | Optional (CHEQ-inspired) | No | No | No | No | No | Yes (core) |
 | **Streaming** | SSE + json-render | SSE (core) | Yes | No | No | No | No |
 | **Maturity** | Draft (v0.9) | Stable (v1.0) | Draft (v0.9) | Stable (v1.6) | Stable | Stable | Draft |
@@ -2022,7 +2027,7 @@ The `submitReview` action MUST POST to `POST /review/{caseId}/respond` with the 
 
 ## Appendix C: Canonical JSON Schemas
 
-The machine-consumable JSON Schema files in [`/schemas`](../../schemas/) are the canonical v0.9 wire contracts. Historical v0.8 schemas are preserved unchanged in [`/schemas/v0.8`](../../schemas/v0.8/). The published package exposes v0.9 by default and explicit `/v0.8` and `/v0.9` entrypoints. Raw schemas, types, and validators are version-specific; the supported-version validators apply only to HITL objects and discovery.
+The machine-readable JSON Schema files in [`/schemas`](../../schemas/) are the canonical v0.9 wire contracts. Historical v0.8 schemas are preserved unchanged in [`/schemas/v0.8`](../../schemas/v0.8/). The published package exposes v0.9 by default and explicit `/v0.8` and `/v0.9` entrypoints. Raw schemas, types, and validators are version-specific; the supported-version validators apply only to HITL objects and discovery.
 
 Poll terminal states are disjoint variants: `completed` requires `result` and `completed_at`; `expired` requires `expired_at` and `default_action`; `cancelled` requires `cancelled_at`. An inline submission context requires its channel and submitter metadata. A form contains either single-step `fields` or multi-step `steps`, never both. TypeScript declarations are generated from these schemas; formats, length, freshness, and authorization still require runtime validation.
 
@@ -2090,7 +2095,7 @@ A minimal agent implementation requires only two capabilities:
 - [ ] Extract `hitl.review_url` and `hitl.prompt`
 - [ ] Send URL + prompt to the requestor via messaging channel
 - [ ] Poll `hitl.poll_url` at regular intervals
-- [ ] Handle terminal states: `completed` (use result), `expired` (use default_action), `cancelled` (inform user)
+- [ ] Handle terminal states: `completed` (use result), `expired` (inform user; `default_action` states the service's timeout policy and is never an approval), `cancelled` (inform user)
 
 ### Enhanced (with SSE)
 
@@ -2105,10 +2110,15 @@ A minimal agent implementation requires only two capabilities:
 - [ ] All of the above (Minimum)
 - [ ] Expose a public webhook endpoint
 - [ ] Include `hitl_callback_url` in API requests
+- [ ] Authenticate incoming callbacks (`X-HITL-Signature` or the agreed mechanism); otherwise only poll the stored `poll_url`
+- [ ] Handle callback events: `review.completed`, `review.expired`, `review.cancelled`
+
+### Enhanced (with Inline Submit)
+
+- [ ] All of the above (Minimum)
+- [ ] Keep `submit_token` on the agent side; never place it in messaging platform data
 - [ ] If `verification_policy.required_for` includes `inline_submit`, preflight whether any requirement branch can be satisfied before rendering inline actions
 - [ ] On `verification_required` or `verification_failed`, fall back to `review_url`
-- [ ] Verify `X-HITL-Signature` on incoming callbacks
-- [ ] Handle callback events: `review.completed`, `review.expired`, `review.cancelled`
 
 ### Enhanced (with Reminders + Case Chains)
 
@@ -2128,9 +2138,9 @@ Receive HTTP response from service
 │   ├── Start polling poll_url (or connect to events_url via SSE)
 │   ├── On "opened" → user is viewing the review (optional, informational)
 │   ├── On "in_progress" → user is interacting (optional, informational)
-│   ├── On "completed" → extract result.data, continue workflow
-│   ├── On "expired" → execute default_action or notify user
-│   └── On "cancelled" → abort or notify user
+│   ├── On "completed" → use result.action and result.data, continue workflow
+│   ├── On "expired" → notify user; default_action is a timeout policy, not a decision
+│   └── On "cancelled" → notify user; there is no decision
 ├── Status 4xx → Handle client error
 └── Status 5xx → Handle server error
 ```
@@ -2297,15 +2307,14 @@ The normalized HITL `verification_result` MUST contain only provider-agnostic ou
 
 World ID proof-of-human is not named identity, enterprise authorization, or role approval. Legacy "Sign in with World ID" was shut down on January 31, 2026 and MUST NOT be used as the identity basis for this profile.
 
----
-
-*HITL Protocol is an open standard. Contributions, feedback, and implementations are welcome.*
-
-*Copyright 2026 Torsten Heissler. Licensed under Apache License 2.0.*
-
-
 ## Appendix I: Optional Agent Access Profile
 
 The [Agent Access Profile v0.1](../../profiles/agent-access/v0.1/README.md) composes existing request-identity and OAuth standards with the HITL decision flow. It does not replace authentication, OAuth grants, or the service's business policy. The profile separates public signed agent requests from DPoP-bound delegated API requests. It binds an authorized browser decision to an immutable operation snapshot and requires an explicit commit with current authorization.
 
 The profile is announced through existing discovery `authentication.profiles` fields. Its namespaced context object is informational correlation metadata, never a bearer capability. Services advertise only the bindings they actually implement. Unknown or unsupported bindings MUST fail closed on protected operations. The basic HITL flow remains available for operations that do not require the profile.
+
+---
+
+*HITL Protocol is an open standard. Contributions, feedback, and implementations are welcome.*
+
+*Copyright 2026 Torsten Heissler. Licensed under Apache License 2.0.*

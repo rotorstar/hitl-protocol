@@ -1,5 +1,5 @@
 {
-  "_comment": "HITL Protocol v0.8 — Example: Browser-Verified Approval",
+  "_comment": "HITL Protocol v0.9 — Example: Browser-Verified Approval",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "A high-stakes finance workflow omits submit_url and requires proof_of_human on the service-hosted review surface. The agent only forwards review_url and the completed poll response contains normalized verification metadata.",
   "steps": [
@@ -16,7 +16,7 @@
           "status": "human_input_required",
           "message": "Approve the wire transfer of 48,000 EUR.",
           "hitl": {
-            "spec_version": "0.8",
+            "spec_version": "0.9",
             "case_id": "review_wire_a9b8c7d6",
             "review_url": "https://bank.example/review/wire_a9b8c7d6?token=Z1xC3vB5nM7qW9eR1tY3uI5oP7aS9dF1gH3jK5l",
             "poll_url": "https://api.bank.example/v1/reviews/wire_a9b8c7d6/status",

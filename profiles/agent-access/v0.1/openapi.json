@@ -14,6 +14,7 @@
   "paths": {
     "/.well-known/hitl.json": {
       "get": {
+        "summary": "Discover hitl",
         "operationId": "discoverHitl",
         "security": [],
         "responses": {
@@ -32,6 +33,7 @@
     },
     "/.well-known/oauth-protected-resource": {
       "get": {
+        "summary": "Discover protected resource",
         "operationId": "discoverProtectedResource",
         "security": [],
         "responses": {
@@ -51,6 +53,7 @@
     },
     "/v1/catalog": {
       "get": {
+        "summary": "Get catalog",
         "operationId": "getCatalog",
         "x-hitl-agent-access-binding": "public-web",
         "security": [
@@ -115,6 +118,7 @@
     },
     "/v1/agent-enrollments": {
       "post": {
+        "summary": "Propose agent enrollment",
         "operationId": "proposeAgentEnrollment",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -221,6 +225,7 @@
     },
     "/v1/agent-enrollments/{id}": {
       "get": {
+        "summary": "Get agent enrollment",
         "operationId": "getAgentEnrollment",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -329,6 +334,7 @@
     },
     "/v1/bookings/prepare": {
       "post": {
+        "summary": "Prepare booking",
         "operationId": "prepareBooking",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -479,6 +485,7 @@
     },
     "/v1/reviews/{id}": {
       "get": {
+        "summary": "Get bound review",
         "operationId": "getBoundReview",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -614,6 +621,7 @@
     },
     "/v1/operations/{id}": {
       "get": {
+        "summary": "Get bound operation",
         "operationId": "getBoundOperation",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -749,6 +757,7 @@
     },
     "/v1/operations/{id}/commit": {
       "post": {
+        "summary": "Commit booking",
         "operationId": "commitBooking",
         "x-hitl-agent-access-binding": "delegated-api",
         "security": [
@@ -897,6 +906,7 @@
     },
     "/connect/{id}": {
       "get": {
+        "summary": "Show enrollment confirmation",
         "operationId": "showEnrollmentConfirmation",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -972,6 +982,7 @@
         }
       },
       "post": {
+        "summary": "Confirm agent enrollment",
         "operationId": "confirmAgentEnrollment",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1079,6 +1090,7 @@
     },
     "/review/{id}": {
       "get": {
+        "summary": "Show bound review",
         "operationId": "showBoundReview",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1165,6 +1177,7 @@
     },
     "/review/{id}/respond": {
       "post": {
+        "summary": "Respond to bound review",
         "operationId": "respondToBoundReview",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1286,6 +1299,7 @@
     },
     "/account/agents": {
       "get": {
+        "summary": "List connected agents",
         "operationId": "listConnectedAgents",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1332,6 +1346,7 @@
     },
     "/account/agents/{id}/revoke": {
       "post": {
+        "summary": "Revoke connected agent",
         "operationId": "revokeConnectedAgent",
         "x-hitl-agent-access-binding": "browser",
         "security": [
@@ -1561,6 +1576,7 @@
               "reject",
               "abort"
             ],
+            "default": "skip",
             "description": "Action taken if the review expires without a response."
           },
           "created_at": {

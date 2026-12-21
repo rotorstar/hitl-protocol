@@ -1,5 +1,5 @@
 {
-  "_comment": "HITL Protocol v0.8 — Example: Step-Up Verification for Inline Submit",
+  "_comment": "HITL Protocol v0.9 — Example: Step-Up Verification for Inline Submit",
   "_spec": "https://github.com/rotorstar/hitl-protocol",
   "scenario": "A support bot can render inline buttons in Slack, but the service declares a step-up proof_of_human policy for inline_submit. A compliant agent preflights the policy and routes the human to review_url. An alternative non-compliant inline attempt receives 403 verification_required.",
   "steps": [
@@ -16,7 +16,7 @@
           "status": "human_input_required",
           "message": "Confirm sending a password reset to the customer.",
           "hitl": {
-            "spec_version": "0.8",
+            "spec_version": "0.9",
             "case_id": "review_support_u7v8w9x0",
             "review_url": "https://support.example/review/support_u7v8w9x0?token=H1jK3lM5nO7pQ9rS1tU3vW5xY7zA9bC1dE3fG5h",
             "poll_url": "https://api.support.example/v1/reviews/support_u7v8w9x0/status",
