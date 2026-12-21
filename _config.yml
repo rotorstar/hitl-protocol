@@ -16,6 +16,8 @@ plugins:
   - jekyll-titles-from-headings
   - jekyll-redirect-from # last, so that it also sees pages without front matter
 
+exclude: [node_modules, "*/node_modules"]
+
 # Every file stays readable. Only the pages listed here are offered to search engines.
 # Files in docs/ describe themselves in their front matter; these files are also read on GitHub without it.
 defaults:
@@ -52,7 +54,7 @@ defaults:
       archived: false
       sitemap: true
       title: Guide for agents
-      description: How an agent shows a HITL review on each messaging platform, relays a button press and polls for the result.
+      description: How an agent passes on a review, waits for the decision, relays a button and handles every outcome. With a complete Python client.
       redirect_from: /skills_upload/references/agent-integration.html
   - scope: { path: skills/references/service-integration.md }
     values:

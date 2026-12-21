@@ -2,7 +2,7 @@
 
 This directory is the canonical **v0.9** JSON Schema Draft 2020-12 source. The published `@hitl-protocol/schemas` package copies these files, derives TypeScript types, and compiles runtime validators.
 
-The complete **v0.8** reference closure and OpenAPI document are archived unchanged in [v0.8](v0.8/), with a SHA-256 manifest. Do not modify historical contracts. The schemas refer to each other by their `$id` names, which end in `.json`. Small files with these names point to the real schema, so tools that resolve references by path find them too.
+The complete **v0.8** reference closure and OpenAPI document are archived unchanged in [v0.8](https://github.com/rotorstar/hitl-protocol/tree/main/schemas/v0.8), with a SHA-256 manifest. Do not modify historical contracts. The schemas refer to each other by their `$id` names, which end in `.json`. Small files with these names point to the real schema, so tools that resolve references by path find them too.
 
 | Schema | Direction / use |
 |---|---|

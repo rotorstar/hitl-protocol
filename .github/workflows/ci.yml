@@ -37,9 +37,9 @@ jobs:
       - run: pnpm --filter @hitl-protocol/schemas run test:pack
 
   compliance-node:
-    name: Compliance Tests (Node)
+    name: Compliance Tests (Node & Browser)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +52,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - run: pnpm --filter hitl-tests-node run test
+      - run: pnpm --filter hitl-tests-browser exec playwright install --with-deps chromium
+      - run: pnpm --filter hitl-tests-browser run test:browser
+      - run: pnpm run test:playground
+      - run: pnpm run test:animation
 
   compliance-python:
     name: Compliance Tests (Python)
@@ -71,6 +75,20 @@ jobs:
       - run: pip-audit --strict -r tests/python/requirements.txt -r implementations/reference-service/python/requirements.txt
       - working-directory: tests/python
         run: pytest -v
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/check-site.mjs _site
 
   agent-access-evals:
     name: Agent Access HTTP, OAuth, Database & Browser Evals

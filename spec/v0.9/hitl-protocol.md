@@ -2027,7 +2027,7 @@ The `submitReview` action MUST POST to `POST /review/{caseId}/respond` with the 
 
 ## Appendix C: Canonical JSON Schemas
 
-The machine-readable JSON Schema files in [`/schemas`](../../schemas/) are the canonical v0.9 wire contracts. Historical v0.8 schemas are preserved unchanged in [`/schemas/v0.8`](../../schemas/v0.8/). The published package exposes v0.9 by default and explicit `/v0.8` and `/v0.9` entrypoints. Raw schemas, types, and validators are version-specific; the supported-version validators apply only to HITL objects and discovery.
+The machine-readable JSON Schema files in [`/schemas`](../../schemas/README.md) are the canonical v0.9 wire contracts. Historical v0.8 schemas are preserved unchanged in [`/schemas/v0.8`](https://github.com/rotorstar/hitl-protocol/tree/main/schemas/v0.8). The published package exposes v0.9 by default and explicit `/v0.8` and `/v0.9` entrypoints. Raw schemas, types, and validators are version-specific; the supported-version validators apply only to HITL objects and discovery.
 
 Poll terminal states are disjoint variants: `completed` requires `result` and `completed_at`; `expired` requires `expired_at` and `default_action`; `cancelled` requires `cancelled_at`. An inline submission context requires its channel and submitter metadata. A form contains either single-step `fields` or multi-step `steps`, never both. TypeScript declarations are generated from these schemas; formats, length, freshness, and authorization still require runtime validation.
 

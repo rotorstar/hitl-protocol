@@ -1,7 +1,7 @@
 {
   "name": "@hitl-protocol/core",
   "version": "0.1.0",
-  "description": "Core utilities for HITL Protocol \u2014 tokens, state machine, rate limiting",
+  "description": "Review service for HITL Protocol: review page, decisions, polling and events",
   "type": "module",
   "exports": {
     ".": {

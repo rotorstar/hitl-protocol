@@ -25,8 +25,11 @@ Services SHOULD advertise support via `/.well-known/hitl.json`:
 ```json
 {
   "hitl_protocol": {
-    "spec_version": "0.7",
+    "spec_version": "0.9",
+    "service": { "name": "Jobs Example", "url": "https://jobs.example" },
     "capabilities": {
+      "review_types": ["approval"],
+      "transports": ["polling"],
       "supports_surface": true,
       "surface_formats": ["json-render", "a2ui"],
       "surface_profiles": ["hitl-surface-interop/v0.1"]
