@@ -112,6 +112,8 @@ test('escalation: keeps the type of a setting and leaves the others alone', asyn
   const params = { retries: 3, verbose: true, region: '', script: 'a\nb', limits: { cpu: 2 } }
   const sent = await openWith(page, { type: 'escalation', context: { params } })
   await expect(page.getByText('{"cpu":2}')).toBeVisible()
+  const [box, text] = await Promise.all([page.getByLabel('Verbose'), page.getByText('Verbose')].map((part) => part.boundingBox()))
+  expect(text.x - box.x - box.width, 'space between checkbox and text').toBeGreaterThanOrEqual(8)
   await page.getByLabel('Verbose').uncheck()
   await page.getByLabel('Retries').fill('5')
   await press(page, 'Try again')
