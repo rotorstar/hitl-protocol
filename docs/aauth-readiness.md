@@ -1,3 +1,10 @@
+---
+type: Assessment
+title: AAuth readiness
+description: What an AAuth binding would need, which boundaries already exist in the code, and why discovery does not advertise it yet.
+tags: [authorization, agents]
+---
+
 # AAuth readiness assessment
 
 Reviewed **2026-10-06** against HITL source commit `e6949a1eafb83e2dbf4e071b2a18b303dddacee6` and [AAuth Protocol revision 11](https://datatracker.ietf.org/doc/html/draft-hardt-oauth-aauth-protocol-11). This is an engineering assessment and a proposed implementation sequence. **There is no implemented AAuth binding or demonstrated AAuth interoperability in this repository.**

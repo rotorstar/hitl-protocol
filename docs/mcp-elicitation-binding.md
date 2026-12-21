@@ -1,3 +1,10 @@
+---
+type: Integration guide
+title: HITL over MCP
+description: How an MCP server hands a HITL review to the person, for MCP 2026-07-28, MCP 2025-11-25 and long-running tasks.
+tags: [mcp, integration]
+---
+
 # MCP Elicitation Binding (Informative)
 
 > Status: informative, not normative. The mapping applies to HITL v0.8 and v0.9. The [runnable MCP demo](../implementations/mcp-server/README.md) implements bindings A and B with one handler. Binding C is a mapping only. Last reviewed: 2026-12-21.

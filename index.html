@@ -1,0 +1,134 @@
+---
+title: HITL Protocol
+description: An open protocol for services that need a human decision while an agent is at work. HTTP 202, a review link and a structured result.
+---
+<div class="home">
+<div class="hero">
+  <h1>Get a human decision while an agent is at work</h1>
+  <p class="lead">An agent calls your service, but the next step is not the agent's to decide. HITL Protocol defines the handoff: your service sends a review link, the person decides on your page, and the agent receives a structured result.</p>
+  <div class="start">
+    <a class="button" href="{{ '/docs/quick-start.html' | relative_url }}">Add it to a service</a>
+    <a class="button quiet" href="{{ '/SKILL.html' | relative_url }}">Add it to an agent</a>
+    <a href="{{ '/spec/v0.9/hitl-protocol.html' | relative_url }}">Read the specification</a>
+  </div>
+</div>
+
+<section aria-labelledby="exchange">
+  <h2 id="exchange">One review, from request to result</h2>
+  <p>You are the person in the middle. Decide, and see what the agent reads.</p>
+  <div class="exchange">
+    <div class="service">
+      <h3>The service answers the agent with HTTP 202</h3>
+<pre tabindex="0"><code>{
+  "status": "human_input_required",
+  "hitl": {
+    "spec_version": "0.9",
+    "case_id": "review_7f3a",
+    "type": "confirmation",
+    "prompt": "Send 3 applications?",
+    "review_url": "https://jobs.example/review/…",
+    "poll_url": "https://jobs.example/api/…",
+    "created_at": "2026-12-21T09:00:00Z",
+    "expires_at": "2026-12-22T09:00:00Z"
+  }
+}</code></pre>
+    </div>
+    <div class="review" id="review">
+      <p><strong>Send 3 applications?</strong></p>
+      <p>To Nordlicht, Hafenwerk and Studio Elbe, with the CV from today.</p>
+      <p class="small" id="hint">Example without a real service. Nothing is sent.</p>
+      <div class="actions">
+        <button type="button" value="confirm">Send applications</button>
+        <button type="button" value="cancel" class="quiet">Do not send</button>
+        <button type="button" value="" hidden>Start again</button>
+      </div>
+    </div>
+    <div class="agent">
+      <h3>The agent asks for the status</h3>
+      <pre tabindex="0" role="status"><code id="poll">{
+  "status": "opened",
+  "case_id": "review_7f3a"
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="sides">
+  <h2 id="sides">What each side does</h2>
+  <dl class="sides">
+    <div style="--side: var(--service)">
+      <dt>Service</dt>
+      <dd>Returns the review link, shows the page, checks who may decide and stores exactly one decision. <a href="{{ '/docs/quick-start.html' | relative_url }}">Quick start for services</a></dd>
+    </div>
+    <div style="--side: var(--human)">
+      <dt>Person</dt>
+      <dd>Sees the details and the deadline on a real page instead of typing "option 2" into a chat. <a href="{{ '/playground/index.html' | relative_url }}">Try it in the playground</a></dd>
+    </div>
+    <div style="--side: var(--agent)">
+      <dt>Agent</dt>
+      <dd>Passes the link on, or shows buttons for simple choices, and waits for the result. It never decides for the person. <a href="{{ '/skills/references/agent-integration.html' | relative_url }}">Guide for agents</a></dd>
+    </div>
+  </dl>
+</section>
+
+<section aria-labelledby="types">
+  <h2 id="types">Five kinds of decision</h2>
+  <p>Every review has a type, so the page and the result have a known shape.</p>
+  <div class="scroll" tabindex="0">
+  <table>
+    <thead><tr><th scope="col">Type</th><th scope="col">Use it to</th><th scope="col">Possible actions</th></tr></thead>
+    <tbody>
+      <tr><td>Approval</td><td>release a document, a plan or a deployment</td><td><code>approve</code>, <code>edit</code>, <code>reject</code></td></tr>
+      <tr><td>Selection</td><td>choose from search results or offers</td><td><code>select</code></td></tr>
+      <tr><td>Input</td><td>collect data in a form</td><td><code>submit</code></td></tr>
+      <tr><td>Confirmation</td><td>stop before something that cannot be undone</td><td><code>confirm</code>, <code>cancel</code></td></tr>
+      <tr><td>Escalation</td><td>decide what happens after an error</td><td><code>retry</code>, <code>skip</code>, <code>abort</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="watch" aria-labelledby="watch">
+  <h2 id="watch">Follow a job search, a purchase or a research task</h2>
+  <p>The animation shows every message between person, agent and service. <a href="{{ '/assets/hitl-protocol-flow.html' | relative_url }}">Open the animation</a></p>
+  <a href="{{ '/assets/hitl-protocol-flow.html' | relative_url }}" tabindex="-1" aria-hidden="true">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="{{ '/assets/hitl-flow-v0.9-preview-dark.png' | relative_url }}">
+      <img src="{{ '/assets/hitl-flow-v0.9-preview.png' | relative_url }}" alt="" loading="lazy" width="1000" height="600">
+    </picture>
+  </a>
+</section>
+
+<section aria-labelledby="fits">
+  <h2 id="fits">It fits next to what you already use</h2>
+  <p>An agent framework can ask before the agent runs its own tool. HITL Protocol covers the other case: a service outside the agent needs a decision.</p>
+  <ul>
+    <li><strong>MCP</strong> can open the review link for the person. <a href="{{ '/docs/mcp-elicitation-binding.html' | relative_url }}">HITL over MCP</a></li>
+    <li><strong>OAuth</strong> decides what an agent may do. A review never extends these rights. <a href="{{ '/profiles/agent-access/v0.1/' | relative_url }}">Agent Access profile</a></li>
+    <li><strong>A2A, payment protocols and UI formats</strong> solve neighbouring problems. <a href="{{ '/docs/feature-matrix.html' | relative_url }}">Comparison with sources</a></li>
+  </ul>
+</section>
+
+<section aria-labelledby="status">
+  <h2 id="status">Version 0.9 is a draft</h2>
+  <p>Requirements may still change before 1.0, so clients check <code>spec_version</code>. The repository contains runnable services for Express, Hono, Next.js and FastAPI, an MCP server, schemas and tests. Proposals and reports are welcome as <a href="https://github.com/rotorstar/hitl-protocol/issues">GitHub issues</a>.</p>
+</section>
+</div>
+<script>
+const review = document.getElementById('review')
+const [send, stop, again] = review.querySelectorAll('button')
+review.addEventListener('click', ({ target }) => {
+  if (target.tagName !== 'BUTTON') return
+  const action = target.value
+  const answer = action
+    ? { status: 'completed', case_id: 'review_7f3a', completed_at: new Date().toISOString().slice(0, 19) + 'Z', result: { action } }
+    : { status: 'opened', case_id: 'review_7f3a' }
+  document.getElementById('poll').textContent = JSON.stringify(answer, null, 2)
+  document.getElementById('hint').textContent = action
+    ? `Your decision "${target.textContent}" is saved. A second answer would be rejected.`
+    : 'Example without a real service. Nothing is sent.'
+  send.hidden = stop.hidden = Boolean(action)
+  again.hidden = !action
+  ;(action ? again : send).focus()
+})
+</script>

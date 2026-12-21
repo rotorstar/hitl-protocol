@@ -1,3 +1,10 @@
+---
+type: Guide
+title: Quick start
+description: Run a HITL service in a few minutes, answer a review in the browser and add the same flow to your own API.
+tags: [getting started, services]
+---
+
 # HITL Protocol — Quick Start Guide
 
 **For service implementors.** You have a web API. Autonomous agents call it. When a human decision is needed, your service returns HTTP 202 with a HITL object.

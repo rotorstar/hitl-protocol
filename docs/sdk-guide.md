@@ -1,3 +1,10 @@
+---
+type: Guide
+title: Build a client library
+description: What a small HITL client library for agents should do, what it should leave out, and a complete TypeScript example.
+tags: [agents, libraries]
+---
+
 # HITL Protocol — SDK Guide
 
 > A good HITL SDK is 200 lines of code or less.

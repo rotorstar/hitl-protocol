@@ -1,3 +1,10 @@
+---
+type: Comparison
+title: Feature matrix
+description: How HITL Protocol compares with framework approvals, MCP elicitation, A2A, payment protocols and declarative UI formats, with sources.
+tags: [comparison, standards]
+---
+
 # HITL Feature Matrix
 
 This document is the evidence-backed comparison source of truth. It covers three distinct questions:

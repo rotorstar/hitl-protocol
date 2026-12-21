@@ -346,22 +346,8 @@ try {
     for (const theme of ['light', 'dark']) {
       await animatedPage.locator('#theme').selectOption(theme);
       await animatedPage.evaluate(() => scrollTo(0, 0));
-      await animatedPage.screenshot({ path: resolve(ROOT, `assets/hitl-flow-v0.9${theme === 'dark' ? '-dark' : ''}.png`), fullPage: true });
       await animatedPage.locator('#explorer').screenshot({ path: resolve(ROOT, `assets/hitl-flow-v0.9-preview${theme === 'dark' ? '-dark' : ''}.png`), animations: 'disabled' });
     }
-    await animatedPage.locator('#theme').selectOption('light');
-    for(const story of ['research','purchase']) {
-      await visit(animatedPage, `#story=${story}&flow=browser&step=9`);
-      await animatedPage.evaluate(() => scrollTo(0,0));
-      await animatedPage.screenshot({path: resolve(ROOT,`docs/animation-review/${story}.png`),fullPage:true});
-    }
-    await visit(animatedPage, '#story=jobs&flow=inline&step=4');
-    await animatedPage.evaluate(() => scrollTo(0,0));
-    await animatedPage.screenshot({path:resolve(ROOT,'docs/animation-review/messenger.png'),fullPage:true});
-    await visit(animatedPage, '#story=jobs&flow=browser&step=6');
-    await animatedPage.setViewportSize({ width: 390, height: 844 });
-    await animatedPage.screenshot({ path: '/tmp/hitl-flow-mobile-final.png', fullPage: true });
-    await animatedPage.locator('#architecture').screenshot({path:'/tmp/hitl-flow-mobile-architecture.png'});
   }
   assert.deepEqual(errors, [], 'No motion-path errors');
   await animatedContext.close(); await context.close();

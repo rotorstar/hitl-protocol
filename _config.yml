@@ -1,0 +1,116 @@
+# GitHub Pages builds this site from the main branch. Local preview: see CONTRIBUTING.md.
+title: HITL Protocol
+tagline: Human decisions in agent workflows
+description: An open protocol for services that need a human decision while an agent is at work. HTTP 202, a review link and a structured result.
+url: https://rotorstar.github.io
+baseurl: /hitl-protocol
+lang: en
+logo: /assets/logo-mark.svg
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-readme-index
+  - jekyll-titles-from-headings
+  - jekyll-redirect-from # last, so that it also sees pages without front matter
+
+# Every file stays readable. Only the pages listed here are offered to search engines.
+# Files in docs/ describe themselves in their front matter; these files are also read on GitHub without it.
+defaults:
+  - scope: { path: "" }
+    values: { layout: default, image: /assets/og-image.png, archived: true, sitemap: false }
+  - scope: { path: index.html }
+    values: { archived: false, sitemap: true }
+  - scope: { path: docs }
+    values: { archived: false, sitemap: true }
+  - scope: { path: docs/plans }
+    values: { archived: true, sitemap: false }
+  - scope: { path: docs/index.md }
+    values:
+      title: Documentation
+      description: All HITL Protocol documents, grouped by purpose, with one line about each.
+      redirect_from: [/docs/readme-review.html, /docs/animation-review/, /docs/playground-review/]
+  - scope: { path: docs/architecture.md }
+    values: { redirect_from: /docs/flow-verification.html }
+  - scope: { path: spec/v0.9 }
+    values:
+      archived: false
+      sitemap: true
+      title: Specification v0.9
+      description: The current draft of HITL Protocol. Messages, states, review types, transports and security requirements.
+  - scope: { path: SKILL.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Skill for agents
+      description: Instructions that teach an agent to pass on a review link, wait for the person and use the result.
+      redirect_from: /skills_upload/
+  - scope: { path: skills/references/agent-integration.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Guide for agents
+      description: How an agent shows a HITL review on each messaging platform, relays a button press and polls for the result.
+      redirect_from: /skills_upload/references/agent-integration.html
+  - scope: { path: skills/references/service-integration.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Guide for services
+      description: How a service creates a review, protects the link, accepts one decision and reports it to the agent.
+      redirect_from: [/skills_upload/references/service-integration.html, /templates/approval.html, /templates/confirmation.html, /templates/escalation.html, /templates/input.html, /templates/selection.html]
+  - scope: { path: agents/checklist.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Checklist for agents
+      description: Points to check before an agent handles HITL reviews for real people.
+  - scope: { path: schemas/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Schemas and OpenAPI
+      description: JSON Schemas and the OpenAPI document for every HITL Protocol v0.9 message.
+  - scope: { path: examples/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Examples
+      description: Complete message flows for every review type. A test checks each message against the schemas.
+  - scope: { path: templates/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Review page
+      description: One accessible HTML page for all five review types, with a light and a dark theme and no dependencies.
+  - scope: { path: implementations/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Implementations
+      description: Runnable HITL services for Express, Hono, Next.js, FastAPI and MCP, and projects that use the protocol.
+  - scope: { path: implementations/agent-access/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Agent Access reference
+      description: A service with real sign-in, limits set by the owner, reviews and an explicit execution step.
+  - scope: { path: profiles/agent-access/v0.1/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Agent Access profile
+      description: Optional profile that binds an agent, its owner's limits, a review and the execution to each other.
+  - scope: { path: profiles/surface-interop/v0.1/README.md }
+    values:
+      archived: false
+      sitemap: true
+      title: Surface profile
+      description: Optional profile for clients that render a declarative interface instead of opening the review page.
+  # Interactive pages without the layout
+  - scope: { path: playground/index.html }
+    values: { sitemap: true }
+  - scope: { path: assets/hitl-protocol-flow.html }
+    values: { sitemap: true }
